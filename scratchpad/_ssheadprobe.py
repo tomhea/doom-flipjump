@@ -40,9 +40,9 @@ src = tmp / "p.fj"
 src.write_text("\n".join(lines) + "\n", encoding="utf-8")
 out = tmp / "p.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
+            memory_width=W, show_progress=False)
 io = FixedIO(bytes([0xD0]))
-fj.run(out, io_device=io, print_time=False, print_termination=False)
+fj.run(out, io_device=io, show_progress=False, print_termination=False)
 dump = io.get_output().decode().strip().splitlines()[0]
 back = "-"
 print(f"wrote {VAL} at index {IDX} via ptr_index+write_byte")

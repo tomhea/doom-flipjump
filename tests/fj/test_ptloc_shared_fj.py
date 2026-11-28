@@ -70,9 +70,9 @@ def _run(tmp, name, text, pts):
     src = tmp / f"{name}.fj"
     src.write_text(text, encoding="utf-8")
     out = tmp / f"{name}.fjm"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
     io = FixedIO(b"".join(bytes([0xD0]) + struct.pack("<hh", x, y) for x, y in pts) + b"\x00")
-    stats = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     lines = io.get_output(allow_incomplete_output=True).decode().split("\n")
     return [int(v, 16) for v in lines[:len(pts)]], stats.op_counter
 

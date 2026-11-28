@@ -38,7 +38,7 @@ def pad(n: int, width: int) -> str:
 def run(sx: str, sy: str, sa: str):
     scr = StreamScreen(stdin=encode_feed_mapunits(sx, sy, sa))
     t = time.perf_counter()
-    term = fj.run(FJM, io_device=scr, print_time=False, print_termination=False,
+    term = fj.run(FJM, io_device=scr, show_progress=False, print_termination=False,
                   flat_max_words=1 << 26)
     return term.op_counter, bytes(scr.pixel_indices), time.perf_counter() - t
 

@@ -118,10 +118,10 @@ def _assemble_run(tmp_path, name, text):
     out = tmp_path / ("%s.fjm" % name)
     fj.assemble([consts.resolve(), (FJ / "projection.fj").resolve(),
                  (FJ / "frame_render.fj").resolve(), (FJ / "sim.fj").resolve(), p.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     from flipjump.interpreter.io_devices.FixedIO import FixedIO
     io = FixedIO(b"")
-    st = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    st = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split("\n"), st.op_counter
 
 

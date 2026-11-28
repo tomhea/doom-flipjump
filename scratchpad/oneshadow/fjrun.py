@@ -33,7 +33,7 @@ def run(fj_files, width=64, fixed_input=b"", quiet=True):
         fjm = Path(td) / "a.fjm"
         try:
             with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-                assemble([Path(f) for f in fj_files], fjm, memory_width=width, print_time=False)
+                assemble([Path(f) for f in fj_files], fjm, memory_width=width, show_progress=False)
         except Exception as e:                       # a compile error is a legitimate result here
             return False, f"ASSEMBLE-ERROR: {type(e).__name__}: {e}".encode()
 

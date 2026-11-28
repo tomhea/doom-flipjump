@@ -55,7 +55,7 @@ print("program parts: " + ", ".join("%s=%s" % (p.name.split("_", 2)[2][:-3],
                                     for p in prog), flush=True)
 out = tmp / "deg.fjm"
 fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], *[p.resolve() for p in prog]],
-            out, memory_width=W, print_time=False)
+            out, memory_width=W, show_progress=False)
 print("assembled", flush=True)
 
 ok = True
@@ -65,7 +65,7 @@ for vx, vy, va in VPS:
                                 wall_noise=True, near_steps=True, stack_steps=True,
                                 things=True, sprite_wad=art, degrade=True, sky=True, bbox_cull=True)
     scr = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
-    term = fj.run(out, io_device=scr, print_time=False, print_termination=False,
+    term = fj.run(out, io_device=scr, show_progress=False, print_termination=False,
                   flat_max_words=RENDER_FLAT_MAX_WORDS)
     same = bytes(scr.pixel_indices) == bytes(want)
     ok &= same

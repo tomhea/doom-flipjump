@@ -47,9 +47,9 @@ def _run(tmp: Path, name: str, nib: int, n: int, ids, tree) -> list:
     src.write_text(_prog(nib, n, ids, tree), encoding="utf-8")
     out = tmp / (name + ".fjm")
     files = [Config().emit_fj_consts(tmp / "fj_consts.fj"), FJ / "sim.fj", src]
-    fj.assemble([Path(f).resolve() for f in files], out, memory_width=W, print_time=False)
+    fj.assemble([Path(f).resolve() for f in files], out, memory_width=W, show_progress=False)
     io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode(errors="replace").split("\n")[0].split(",")[:len(ids)]
 
 

@@ -82,7 +82,7 @@ def run(n, extra_pad=False, debug_path=None):
     th = threading.Thread(target=peak_rss_sampler, args=(stop, peak), daemon=True)
     th.start()
     t0 = time.perf_counter()
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=args.phases,
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=args.phases,
                 debugging_file_path=(tmp / debug_path) if debug_path else None)
     dt = time.perf_counter() - t0
     stop.set()

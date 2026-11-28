@@ -279,11 +279,11 @@ def _tic_run(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     script = _tic_script()
     dev = PalDev(b"".join(bytes([1, dc, st & 0xFF, st >> 8, bc, ts | ti << 1 | menu << 2])
                            for dc, st, bc, ts, ti, menu in script) + bytes([0]))
-    fj.run(out, io_device=dev, print_time=False, print_termination=False)
+    fj.run(out, io_device=dev, show_progress=False, print_termination=False)
     return dev.frames, _tic_expected(art)
 
 
@@ -497,14 +497,14 @@ def _shadow_run(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     frames = []
 
     class Rec(_Screen):
         def _present(self):
             super()._present()
             frames.append(list(self.pixel_indices))
-    fj.run(out, io_device=Rec(), print_time=False, print_termination=False)
+    fj.run(out, io_device=Rec(), show_progress=False, print_termination=False)
     # the oracle: the view, then GameScreen.frame's own psprite composition (with the tables its __init__ makes)
     want = []
     names_w, names_f = WC.overlay_frames(), WC.flash_frames()

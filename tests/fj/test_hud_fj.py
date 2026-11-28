@@ -130,7 +130,7 @@ def _run(tmp_path, name, mutate=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     frames = []
 
     class Rec(_Screen):
@@ -138,7 +138,7 @@ def _run(tmp_path, name, mutate=None):
             super()._present()
             frames.append(list(self.pixel_indices))
     screen = Rec()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     return frames, _expected(colours, overlay, row)
 
 
@@ -228,14 +228,14 @@ def _psprite_run(tmp_path, name, mutate=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     frames = []
 
     class Rec(_Screen):
         def _present(self):
             super()._present()
             frames.append(list(self.pixel_indices))
-    fj.run(out, io_device=Rec(), print_time=False, print_termination=False)
+    fj.run(out, io_device=Rec(), show_progress=False, print_termination=False)
     return frames, _psprite_expected(colours, weapons, flashes, row)
 
 

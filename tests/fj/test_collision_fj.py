@@ -123,7 +123,7 @@ def _assemble(tmp, lvl, body, extra_inputs, lists=None, name="cells"):
     out = tmp / f"{name}.fjm"
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")        # sim.fj's pad constants
     fj.assemble([consts.resolve(), SIM.resolve(), src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     return out
 
 
@@ -154,7 +154,7 @@ def _check_all(fjm, lvl, samples):
         feed += _door_bytes(states, len(lvl.order))
         want.append(lvl.rm.check_position(scene, x16, y16))
     io = FixedIO(feed + bytes([0]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     out = io.get_output(allow_incomplete_output=True).decode().split("\n")
     got = [(int(out[3 * k], 16) == 1, _sg(out[3 * k + 1]), _sg(out[3 * k + 2]))
            for k in range(len(samples))]
@@ -286,7 +286,7 @@ def test_try_move_matches_the_oracle(trymove_fjm, level):
             feed += _door_bytes(shut, len(level.order))
             want.append(level.rm.try_move(scene, x16, y16, nx, ny))
     io = FixedIO(feed + bytes([0]))
-    fj.run(trymove_fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(trymove_fjm, io_device=io, show_progress=False, print_termination=False)
     out = io.get_output(allow_incomplete_output=True).decode().split("\n")
     got = [out[k].strip() == "1" for k in range(len(want))]
     assert got == want, [(k, g, w) for k, (g, w) in enumerate(zip(got, want)) if g != w][:5]
@@ -318,7 +318,7 @@ def ptloc_fjm(tmp_path_factory, level):
     src = d / "p.fj"
     src.write_text(prog, encoding="utf-8")
     out = d / "p.fjm"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
     return out
 
 
@@ -341,7 +341,7 @@ def test_baked_point_location_matches_point_in_subsector(ptloc_fjm, level):
     pts += [(rng.randint(min(xs), max(xs)), rng.randint(min(ys), max(ys))) for _ in range(12)]
     for x, y in pts:
         io = FixedIO(bytes([0xD0]) + struct.pack("<hh", x, y))
-        fj.run(ptloc_fjm, io_device=io, print_time=False, print_termination=False)
+        fj.run(ptloc_fjm, io_device=io, show_progress=False, print_termination=False)
         got = int(io.get_output(allow_incomplete_output=True).decode().split("\n")[0], 16)
         assert got == rm.point_in_subsector(cmap, x, y), f"({x},{y}): fj ss{got}"
 
@@ -390,7 +390,7 @@ def mover_fjm(tmp_path_factory, level):
     out = tmp / "movers.fjm"
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), SIM.resolve(), src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     return out
 
 
@@ -418,7 +418,7 @@ def test_the_mover_lines_follow_their_movers_states(mover_fjm, level):
                 samples.append((li, k0, k1, swk, dx))
                 want.append(level.rm.check_position(scene, x16, y16))
     io = FixedIO(feed + bytes([0]))
-    fj.run(mover_fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(mover_fjm, io_device=io, show_progress=False, print_termination=False)
     out = io.get_output(allow_incomplete_output=True).decode().split("\n")
     got = [(int(out[3 * k], 16) == 1, _sg(out[3 * k + 1]), _sg(out[3 * k + 2])) for k in range(len(samples))]
     bad = [(samples[k], g, w) for k, (g, w) in enumerate(zip(got, want)) if g != w]

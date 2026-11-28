@@ -94,10 +94,10 @@ def _assemble_run(tmp, name, text, events=(), extra=()):
     # the byte table AFTER the program: its file runs its `init` at top level, and the program's first op must be
     # stl.startup's
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     screen = _Recording()
     io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events])))
-    stats = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen.frames, stats.op_counter
 
 

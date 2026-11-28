@@ -74,7 +74,7 @@ prog = "\n".join([
 tmp = Path(tempfile.mkdtemp()); src = tmp/"b.fj"; src.write_text(prog, encoding="utf-8")
 out = tmp/"b.fjm"
 fj.assemble([(ROOT/"src/fj/sim.fj").resolve(),
-             src.resolve()], out, memory_width=W, print_time=False)
+             src.resolve()], out, memory_width=W, show_progress=False)
 print("assembled", f"{out.stat().st_size:,}")
 import struct
 want = {}
@@ -87,7 +87,7 @@ for i, t in enumerate(things):
 
 def run(thss_vals, tag):
     io_ = FixedIO(bytes([0xD0]) + b"".join(struct.pack("<Q", v) for v in thss_vals))
-    term = fj.run(out, io_device=io_, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io_, show_progress=False, print_termination=False)
     got = {}
     for line in io_.get_output(allow_incomplete_output=True).decode().splitlines():
         if ":" not in line:

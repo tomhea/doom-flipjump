@@ -72,9 +72,9 @@ def run_one(tmp: Path, name: str, body, data, stdin: bytes, expect_out: bytes):
     src = tmp / (name + ".fj")
     src.write_text(prog, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
     io = FixedIO(stdin)
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = io.get_output(allow_incomplete_output=True)
     return term.op_counter, len(io.remaining_input), got
 

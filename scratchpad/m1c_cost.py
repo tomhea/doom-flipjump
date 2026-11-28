@@ -43,7 +43,7 @@ def build(body_lines, tail_lines, n_arr):
     src = tmp / "p.fj"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False, debugging_file_path=dbg)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False, debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
     r = FjmRunner(out, flat_max_words=1 << 24)
     core = _fjcore.Memory(r.width, flat_max_words=r.flat_max_words)

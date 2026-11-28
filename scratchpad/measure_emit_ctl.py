@@ -35,8 +35,8 @@ def run_ops(table_text, call_lines, idx_width, n, tmp, tag):
     ])
     p = tmp / ("%s.fj" % tag); p.write_text(main, encoding="utf-8")
     out = tmp / ("%s.fjm" % tag)
-    fj.assemble([p], out, memory_width=W, print_time=False)
-    term = fj.run(out, io_device=FixedIO(b""), print_time=False, print_termination=False)
+    fj.assemble([p], out, memory_width=W, show_progress=False)
+    term = fj.run(out, io_device=FixedIO(b""), show_progress=False, print_termination=False)
     return term.op_counter
 
 

@@ -42,9 +42,9 @@ def build_and_run(body):
         src = t / "s.fj"
         src.write_text(body, encoding="utf-8")
         out = t / "o.fjm"
-        fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+        fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
         screen = InMemoryScreen()
-        fjm_run(out, io_device=screen, print_time=False)
+        fjm_run(out, io_device=screen, show_progress=False)
         return screen
 
 

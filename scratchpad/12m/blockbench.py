@@ -143,9 +143,9 @@ def run(source):
         (t / "s.fj").write_text(NS + source, encoding="utf-8")
         out = t / "o.fjm"
         fj.assemble([consts.resolve(), (t / "s.fj").resolve()], out,
-                    memory_width=W, print_time=False)
+                    memory_width=W, show_progress=False)
         cap = Capture()
-        term = fjm_run(out, io_device=cap, print_time=False, flat_max_words=1 << 27)
+        term = fjm_run(out, io_device=cap, show_progress=False, flat_max_words=1 << 27)
         # str(): termination_cause is an ENUM. Comparing it to "looping" directly is vacuously
         # false, so `cause != "looping"` would pass whatever happened -- a control that fails open.
         return term.op_counter, str(term.termination_cause), bytes(cap.out)

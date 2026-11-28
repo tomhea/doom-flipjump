@@ -306,9 +306,9 @@ def assemble_run(text, name, extra_fj=(), tmp=None, want_output=True):
     out = tmp / (name + ".fjm")
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC],
                  *[Path(e).resolve() for e in extra_fj], p.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     cause = str(term.termination_cause)
     # a run that did not end in the program's own `stl.loop` is not a price (a bad pointer ends
     # the run early with FEWER ops -- which reads as a saving)

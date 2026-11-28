@@ -76,7 +76,7 @@ prog = prog.replace("hex.write_hex 8, thpos_p, px\n", "")
 tmp = Path(tempfile.mkdtemp()); src = tmp/"t.fj"; src.write_text(prog, encoding="utf-8")
 out = tmp/"t.fjm"
 fj.assemble([(ROOT/"src/fj/sim.fj").resolve(),
-             src.resolve()], out, memory_width=W, print_time=False)
+             src.resolve()], out, memory_width=W, show_progress=False)
 print("assembled", f"{out.stat().st_size:,}")
 cache = {}
 bad = 0
@@ -84,7 +84,7 @@ for row_i in list(range(0, len(rows), 17))[:14]:
     t_i = idx[row_i]; t = things[t_i]
     ss = rm.point_in_subsector(cmap, t.x, t.y)
     io = FixedIO(bytes([0xD0]) + struct.pack("<HH", row_i, ss) + b"\0"*8)
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     g = io.get_output(allow_incomplete_output=True).decode().split("\n")
     a = rm.sprite_art(art, t.type, cache); tsec = _thing_sector(rm, cmap, lds, sds, secs, t)
     mon = t.type in MONSTER_TYPES

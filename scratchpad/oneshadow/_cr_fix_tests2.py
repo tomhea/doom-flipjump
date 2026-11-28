@@ -23,11 +23,11 @@ def test_the_api_defines_file_actually_reaches_the_parse(tmp_path: Path) -> None
     defines.write_text("GREET = 0x8" + chr(10))
 
     plain, overridden = tmp_path / "plain.fjm", tmp_path / "ov.fjm"
-    assemble([prog], plain, memory_width=32, print_time=False)
-    assemble([prog], overridden, memory_width=32, print_time=False, defines_file=defines)
+    assemble([prog], plain, memory_width=32, show_progress=False)
+    assemble([prog], overridden, memory_width=32, show_progress=False, defines_file=defines)
     assert plain.read_bytes() != overridden.read_bytes(), "defines_file was ignored"
 
     prog.write_text(prog.read_text().replace("0x5", "0x8"))
     written = tmp_path / "written.fjm"
-    assemble([prog], written, memory_width=32, print_time=False)
+    assemble([prog], written, memory_width=32, show_progress=False)
     assert overridden.read_bytes() == written.read_bytes(), "the override is not the written value"

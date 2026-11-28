@@ -121,7 +121,7 @@ h = IPHistogram(BSHIFT)
 scr2 = StreamScreen(stdin=WIRE, n_things=len(RT))
 # the PUBLIC fj.run does not expose breakpoint_handler -- that hook lives on the interpreter's
 # own entry point, which is also what selects the featured (instrumented) loop.
-term = fjm_run_run(path, io_device=scr2, breakpoint_handler=h, print_time=False,
+term = fjm_run_run(path, io_device=scr2, breakpoint_handler=h, show_progress=False,
                    flat_max_words=RENDER_FLAT_MAX_WORDS)
 dt = time.perf_counter() - t0
 slow_pic = bytes(scr2.pixel_indices)

@@ -104,9 +104,9 @@ def test_the_secret_block_sends_its_records_on_lvsec(tmp_path, lvsec):
     src = tmp_path / "sec.fj"
     src.write_text(text, encoding="utf-8")
     out = tmp_path / "sec.fjm"
-    fj.assemble([src.resolve()], out, memory_width=MEMW, print_time=False)
+    fj.assemble([src.resolve()], out, memory_width=MEMW, show_progress=False)
     io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     nsec, nd = len(w.secret_sectors), statcode.count_digits(w)
     want = level_done_secret_records(W, H, COLOURS, nsec, nd) if lvsec else b""
     assert io.get_output(allow_incomplete_output=True) == want

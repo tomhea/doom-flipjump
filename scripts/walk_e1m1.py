@@ -211,7 +211,7 @@ def main():
         consts = cfg.emit_fj_consts(tmp / "fj_consts.fj")
         (tmp / "m.fj").write_text(main_txt, encoding="utf-8")
         fj.assemble([consts.resolve(), *[p.resolve() for p in (SRC_SIM if sim else SRC)],
-                     (tmp / "m.fj").resolve()], fjm, memory_width=W, print_time=False,
+                     (tmp / "m.fj").resolve()], fjm, memory_width=W, show_progress=False,
                     lzma_preset=FJM_LZMA_PRESET)
         print(f"built in {time.perf_counter() - t0:.0f}s (cached as {fjm.name})", flush=True)
     print("loading the program", flush=True)

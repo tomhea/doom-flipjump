@@ -31,10 +31,10 @@ def _assemble_run(name: str, table_fj: str, body: list[str]) -> dict:
         src.write_text(prog, encoding="utf-8")
         out = Path(d) / f"{name}.fjm"
         t = time.perf_counter()
-        fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
+        fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
         asm = time.perf_counter() - t
         size = out.stat().st_size
-        term = fj.run(out, print_time=False, print_termination=False)
+        term = fj.run(out, show_progress=False, print_termination=False)
     return {"assemble_seconds": round(asm, 3), "fjm_bytes": size,
             "op_counter": term.op_counter, "storage_mode": str(term.storage_mode)}
 

@@ -149,7 +149,7 @@ def _assemble_tiny(tmp, width, version=FJMVersion.CompressedVersion):
     src = tmp / ("tiny%d.fj" % width)
     src.write_text(TINY, encoding="utf-8")
     out = tmp / ("tiny%d_v%d.fjm" % (width, version.value))
-    fj.assemble([src], out, memory_width=width, print_time=False, fjm_version=version)
+    fj.assemble([src], out, memory_width=width, show_progress=False, fjm_version=version)
     return out
 
 

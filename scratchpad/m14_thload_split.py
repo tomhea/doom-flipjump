@@ -113,8 +113,8 @@ def build(body, k):
     src.write_text(prog, encoding="utf-8")
     out = tmp / "t.fjm"
     fj.assemble([(ROOT / "src/fj/sim.fj").resolve(),
-                 src.resolve()], out, memory_width=W, print_time=False)
-    return fj.run(out, io_device=FixedIO(bytes([0xD0])), print_time=False,
+                 src.resolve()], out, memory_width=W, show_progress=False)
+    return fj.run(out, io_device=FixedIO(bytes([0xD0])), show_progress=False,
                   print_termination=False).op_counter
 
 

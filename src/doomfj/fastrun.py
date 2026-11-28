@@ -82,7 +82,7 @@ class FjmRunner:
     def run(self, io_device) -> int:
         """Run the program once against `io_device`; returns the op count."""
         if not self.native:
-            return fj.run(self.fjm_path, io_device=io_device, print_time=False,
+            return fj.run(self.fjm_path, io_device=io_device, show_progress=False,
                           print_termination=False,
                           flat_max_words=self.flat_max_words).op_counter
         # WALKER-PERF: one long-lived core, restored per frame by the C-side freeze()/reset()

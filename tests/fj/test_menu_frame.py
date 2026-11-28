@@ -51,9 +51,9 @@ def test_the_emitted_fj_paints_the_oracle_picture(tmp, selected):
     out = tmp / ("menu%d.fjm" % selected)
     consts = CFG.emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     screen = _Screen()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     assert screen.frame_count == 1, "the menu frame never presented"
     assert screen.pixel_indices == pixels(VW, VH, LINES, selected, COLOURS)
 

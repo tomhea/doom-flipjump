@@ -42,11 +42,11 @@ def run(script, tics, tmp):
     src.write_text(text, encoding="utf-8")
     out = tmp / ("w%d.fjm" % tics)
     consts = GAME_CFG.emit_fj_consts(tmp / "fj_consts.fj")
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4]) for k in script) + bytes([0])
     io = FixedIO(feed)
-    stats = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:len(T.CELLS)]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:len(script)]]
     rows = []

@@ -219,9 +219,9 @@ def run(text, srcs, name, tmp):
     prog = tmp / (name + ".fj")
     prog.write_text(text, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=plib.W, print_time=False)
+    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=plib.W, show_progress=False)
     io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     cause = str(term.termination_cause)
     if "loop" not in cause.lower():                  # a crashed run ends early: never a result
         return None, "%s after %d ops" % (cause, term.op_counter)

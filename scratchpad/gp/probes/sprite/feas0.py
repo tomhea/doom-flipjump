@@ -59,10 +59,10 @@ def main():
     out = tmp / "feas0.fjm"
     t0 = time.time()
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     t1 = time.time()
     io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     print("assemble %.1fs  run %.2fs  ops %d" % (t1 - t0, time.time() - t1, term.op_counter))
     print("output", list(io.get_output(allow_incomplete_output=True)))
 

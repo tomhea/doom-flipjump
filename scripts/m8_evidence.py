@@ -51,8 +51,8 @@ def main() -> dict:
         p = Path(d) / "t.fj"
         p.write_text("stl.startup_and_init_all\nstl.loop\n" + src + "\n", encoding="utf-8")
         out = Path(d) / "t.fjm"
-        fj.assemble([p.resolve()], out, memory_width=W, print_time=False)
-        term = fj.run(out, print_time=False, print_termination=False)
+        fj.assemble([p.resolve()], out, memory_width=W, show_progress=False)
+        term = fj.run(out, show_progress=False, print_termination=False)
 
     metrics = {
         "level": LEVEL,

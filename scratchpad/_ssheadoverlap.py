@@ -47,9 +47,9 @@ def probe(idx, val, read_idx):
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out = tmp / "o.fjm"
     fj.assemble([src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     io = FixedIO(bytes([0xD0]))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output().decode().strip()
 
 

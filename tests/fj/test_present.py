@@ -67,9 +67,9 @@ def test_the_device_accepts_a_boot_and_a_frame_the_macros_print(tmp_path):
     src = tmp_path / "boot.fj"
     src.write_text("stl.startup_and_init_all\n" + "\n".join(body) + "\nstl.loop\n", encoding="utf-8")
     out = tmp_path / "boot.fjm"
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     screen = InMemoryScreen()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     assert screen.frame_count == 2 and screen.max_fps == 35
     want = [0] * (c.W * c.H)
     for y in range(c.H):

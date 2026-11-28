@@ -92,9 +92,9 @@ def run(tmp_path, name, src, budget, tsv_nibbles) -> bytes:
     p = tmp_path / ("%s.fj" % name)
     p.write_text(program(src, budget, tsv_nibbles), encoding="utf-8")
     out = tmp_path / ("%s.fjm" % name)
-    fj.assemble([p.resolve()], out, memory_width=W, warning_as_errors=True, print_time=False)
+    fj.assemble([p.resolve()], out, memory_width=W, warning_as_errors=True, show_progress=False)
     io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     assert term.termination_cause == fj.TerminationCause.Looping, term.termination_cause
     return io.get_output(allow_incomplete_output=True)
 
@@ -154,10 +154,10 @@ def test_e1m1_assembles_to_the_pre_c11_image(tmp_path):
         p = tmp_path / ("%s.fj" % name)
         p.write_text(program(src, DEG_PNEAR, 3), encoding="utf-8")
         out = tmp_path / ("%s.fjm" % name)
-        fj.assemble([p.resolve()], out, memory_width=W, warning_as_errors=True, print_time=False)
+        fj.assemble([p.resolve()], out, memory_width=W, warning_as_errors=True, show_progress=False)
         images.append(out.read_bytes())
     assert images[0] == images[1]
     p = tmp_path / "e7.fj"                     # and the control: E1M7's budget assembles to a different image
     p.write_text(program(_src(), 0xFFFF, 3), encoding="utf-8")
-    fj.assemble([p.resolve()], tmp_path / "e7.fjm", memory_width=W, warning_as_errors=True, print_time=False)
+    fj.assemble([p.resolve()], tmp_path / "e7.fjm", memory_width=W, warning_as_errors=True, show_progress=False)
     assert (tmp_path / "e7.fjm").read_bytes() != images[0]

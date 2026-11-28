@@ -102,14 +102,14 @@ def _fj_frames(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     frames = []
 
     class Rec(_Screen):
         def _present(self):
             super()._present()
             frames.append(bytes(self.pixel_indices))
-    fj.run(out, io_device=Rec(), print_time=False, print_termination=False)
+    fj.run(out, io_device=Rec(), show_progress=False, print_termination=False)
     return frames
 
 

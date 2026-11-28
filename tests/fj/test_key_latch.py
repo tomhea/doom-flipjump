@@ -57,13 +57,13 @@ def _assemble(tmp, name, key_lines):
     src = tmp / f"{name}.fj"
     src.write_text(_program(key_lines), encoding="utf-8")
     out = tmp / f"{name}.fjm"
-    fj.assemble([*[p.resolve() for p in SRC], src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([*[p.resolve() for p in SRC], src.resolve()], out, memory_width=W, show_progress=False)
     return out
 
 
 def _run(fjm, events) -> list:
     io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")[:FRAMES]
 
 

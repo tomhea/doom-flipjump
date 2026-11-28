@@ -69,7 +69,7 @@ def measure(fjm, frames):
     screen = Recording()
     keyboard = Stopper(ScriptedKeyEventSource(events_for(per_frame)), screen, len(per_frame))
     io = PcIO(screen, keyboard)
-    term = fjm_run(Path(fjm), io_device=io, print_time=False, flat_max_words=1 << 27,
+    term = fjm_run(Path(fjm), io_device=io, show_progress=False, flat_max_words=1 << 27,
                    breakpoint_handler=rec)
     return rec, term, len(screen.frames)
 

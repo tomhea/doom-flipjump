@@ -742,11 +742,11 @@ def _crun(tmp_path, name, mut=None):
     src.write_text(text, encoding="utf-8")
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | sum(int(k[c]) << (i + 1) for i, c in enumerate(C_KEYS))])
                     for k in script) + bytes([0])
     io = FixedIO(feed)
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = []
     for line in io.get_output(allow_incomplete_output=True).decode("latin-1").split("\n")[:len(script)]:
         try:
@@ -952,13 +952,13 @@ def _eassemble(tmp, name, key_lines):
     src = tmp / f"{name}.fj"
     src.write_text(_eprogram(key_lines), encoding="utf-8")
     out = tmp / f"{name}.fjm"
-    fj.assemble([(FJ / "input.fj").resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([(FJ / "input.fj").resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     return out
 
 
 def _erun(fjm, events) -> list:
     io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")[:E_FRAMES]
 
 
@@ -1073,9 +1073,9 @@ def _fbuild(tmp_path, name, fire: bool, tics: int):
     consts = Config().emit_fj_consts(tmp_path / "fj_consts.fj")
     out = tmp_path / ("%s.fjm" % name)
     fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), p.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     io = FixedIO(b"")
-    stats = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return stats.op_counter, io.get_output(allow_incomplete_output=True).decode("latin-1")
 
 

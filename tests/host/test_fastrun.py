@@ -168,7 +168,7 @@ def _run(runner) -> tuple:
 def _reference(path: Path, flat_max_words: int = TEST_FLAT_WORDS) -> tuple:
     """What `flipjump.run` -- the one-shot API FjmRunner replaces -- makes of the same file."""
     io = FixedIO(b"")
-    stats = fj.run(path, io_device=io, print_time=False, print_termination=False,
+    stats = fj.run(path, io_device=io, show_progress=False, print_termination=False,
                    flat_max_words=flat_max_words)
     return stats.op_counter, io.get_output()
 
@@ -279,7 +279,7 @@ def test_fallback_path_matches_native_and_prints_nothing(tmp_path, monkeypatch, 
     """With the native engine reported absent, `run()` must still return the same op count and the
     same bytes -- `.native` is a reporting flag, never a behavioural one.
 
-    The silence half pins `print_time=False, print_termination=False`: `flipjump.run` defaults to
+    The silence half pins `show_progress=False, print_termination=False`: `flipjump.run` defaults to
     printing a termination summary, and this repo's gates parse stdout.
 
     The window half pins that each runner hands `fj.run` ITS OWN `flat_max_words`. Nothing

@@ -124,7 +124,7 @@ def build(nread, break_handler=False, dispatch=True):
     src = d / "p.fj"
     src.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
     fjm, dbg = d / "p.fjm", d / "p.fjd"
-    fj.assemble([src.resolve()], fjm, memory_width=W, print_time=False, debugging_file_path=dbg)
+    fj.assemble([src.resolve()], fjm, memory_width=W, show_progress=False, debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
 
     def base(nm):

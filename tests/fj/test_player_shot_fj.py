@@ -190,11 +190,11 @@ def _run_fj(tmp_path, name, script, windows, saw, mut=None):
     src.write_text(text, encoding="utf-8")
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4 | int(k["w5"]) << 5] + win) for k, win in zip(script, windows)) + bytes([0])
     io = FixedIO(feed)
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     rows = []
     for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]:
         calls_txt, _, cells_txt = line.partition("|")

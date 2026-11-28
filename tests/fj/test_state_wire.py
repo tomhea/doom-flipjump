@@ -64,7 +64,7 @@ def _assemble(tmp_path, sim: bool) -> Path:
     out = tmp_path / f"wire{'_sim' if sim else ''}.fjm"
     consts = CFG.emit_fj_consts(tmp_path / "fj_consts.fj")     # the screen calls read W/H
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     return out
 
 
@@ -80,7 +80,7 @@ def sim_fjm(tmp_path_factory):
 
 def _run(fjm: Path, feed: bytes) -> bytes:
     io = FixedIO(feed)
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True)
 
 

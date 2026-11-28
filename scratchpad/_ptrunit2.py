@@ -56,9 +56,9 @@ tmp = Path(tempfile.mkdtemp()); src = tmp / "p.fj"
 src.write_text("\n".join(lines) + "\n", encoding="utf-8")
 out = tmp / "p.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
+            memory_width=W, show_progress=False)
 io = FixedIO(bytes([0xD0]) + b"".join(struct.pack("<Q", v) for v in FED))
-fj.run(out, io_device=io, print_time=False, print_termination=False)
+fj.run(out, io_device=io, show_progress=False, print_termination=False)
 vals = [v for v in io.get_output(allow_incomplete_output=True).decode().split("\n") if v]
 before, after = vals[:N], vals[N:2 * N]
 want = [f"{v:04x}" for v in FED]

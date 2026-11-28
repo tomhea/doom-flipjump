@@ -71,10 +71,10 @@ def _run(tmp, mode_init):
     out = tmp / ("mode%d.fjm" % mode_init)
     consts = CFG.emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     screen = InMemoryScreen()
     io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(0, True, 0x77)])))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen
 
 

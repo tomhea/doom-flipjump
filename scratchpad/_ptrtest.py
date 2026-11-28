@@ -32,7 +32,7 @@ prog = "\n".join([
 tmp = Path(tempfile.mkdtemp()); src = tmp/"p.fj"; src.write_text(prog, encoding="utf-8")
 out = tmp/"p.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
+            memory_width=W, show_progress=False)
 io = FixedIO(b"")
-t = fj.run(out, io_device=io, print_time=False, print_termination=False)
+t = fj.run(out, io_device=io, show_progress=False, print_termination=False)
 print("ops", t.op_counter, "OUT:", repr(io.get_output(allow_incomplete_output=True).decode()))

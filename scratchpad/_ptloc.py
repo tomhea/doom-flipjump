@@ -33,11 +33,11 @@ prog = "\n".join([
 tmp = Path(tempfile.mkdtemp()); src = tmp/"p.fj"; src.write_text(prog, encoding="utf-8")
 out = tmp/"p.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
+            memory_width=W, show_progress=False)
 print("assembled", f"{out.stat().st_size:,}")
 def run(x, y):
     io = FixedIO(bytes([0xD0]) + struct.pack("<hh", x, y))
-    t = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    t = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return int(io.get_output(allow_incomplete_output=True).decode().split("\n")[0], 16), t.op_counter
 rng = random.Random(14)
 xs = [v[0] for v in cmap.vertexes]; ys = [v[1] for v in cmap.vertexes]

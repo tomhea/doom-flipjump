@@ -100,7 +100,7 @@ def report(fjm, frames, top):
     per_frame = [{} for _ in range(MENU_FRAMES)] + script(0, frames)
     screen = Recording()
     keyboard = Stopper(ScriptedKeyEventSource(events_for(per_frame)), screen, len(per_frame))
-    term = fjm_run(Path(fjm), io_device=PcIO(screen, keyboard), print_time=False,
+    term = fjm_run(Path(fjm), io_device=PcIO(screen, keyboard), show_progress=False,
                    flat_max_words=1 << 27, breakpoint_handler=rec)
     arms = rec.finish()
 

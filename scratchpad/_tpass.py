@@ -81,7 +81,7 @@ prog = "\n".join([
 tmp = Path(tempfile.mkdtemp()); src = tmp/"t.fj"; src.write_text(prog, encoding="utf-8")
 out = tmp/"t.fjm"
 fj.assemble([(ROOT/"src/fj/sim.fj").resolve(),
-             src.resolve()], out, memory_width=W, print_time=False)
+             src.resolve()], out, memory_width=W, show_progress=False)
 print("assembled", f"{out.stat().st_size:,}", flush=True)
 import struct
 want = {}
@@ -93,7 +93,7 @@ for ss in targets:
     io = FixedIO(bytes([0xD0]) + struct.pack("<H", ss)
                  + b"".join(struct.pack("<Q", rm.point_in_subsector(cmap, t.x, t.y))
                             for t in things))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [int(v, 16) for v in io.get_output(allow_incomplete_output=True).decode().split("\n") if v]
     exp = [(things[i].x << 16) & 0xFFFFFFFF for i in want[ss]]
     ok = got == exp

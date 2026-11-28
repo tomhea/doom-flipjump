@@ -139,7 +139,7 @@ def build_and_run(body_lines, mac, pad_cells=0):
     src = tmp / "p.fj"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False, debugging_file_path=dbg)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False, debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
 
     def addr(name):

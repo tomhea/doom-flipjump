@@ -95,9 +95,9 @@ def run_wall_x_range(tmp: Path):
                    + "\n".join(data) + "\n", encoding="utf-8")
     out = tmp / "wxr.fjm"
     fj.assemble([PROJ.resolve(), src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True), want
 
 
@@ -122,9 +122,9 @@ def run_wall_setup(tmp: Path):
                    + "\n".join(data) + "\n", encoding="utf-8")
     out = tmp / "wsetup.fjm"
     fj.assemble([PROJ.resolve(), src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True), want
 
 
@@ -191,9 +191,9 @@ def run_e1m1_segs(tmp: Path):
                    + "\n".join(data) + "\n", encoding="utf-8")
     out = tmp / "e1seg.fjm"
     fj.assemble([PROJ.resolve(), src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     gl = io.get_output(allow_incomplete_output=True).decode().split("\n")
     wl = want.decode().split("\n")
     print("\nTHE REAL REPRO -- proj.wall_x_range on E1M1 segs at (-416, 256, 0):")
@@ -282,12 +282,12 @@ def run_head_to_kernel(tmp: Path):
     out = tmp / "head.fjm"
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), PROJ.resolve(), (ROOT / "src/fj/stream_render.fj").resolve(), src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     print("\nEMITTER HEAD -> wall_x_range, seg 424, via the real wire:")
     ok = True
     for tag, frac in (("integer", 0), ("+1/2 unit", 0x8000)):
         io = FixedIO(encode_feed((-416 * U) + frac, 256 * U, 0, 0))
-        fj.run(out, io_device=io, print_time=False, print_termination=False)
+        fj.run(out, io_device=io, show_progress=False, print_termination=False)
         # skip the 13-byte state echo the wire emits before the prints
         o = io.get_output(allow_incomplete_output=True)[13:].decode("ascii").split("\n")
         res = rm.wall_x_range((-416 * U) + frac, 256 * U, 0, seg, e1.vertexes)

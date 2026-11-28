@@ -76,7 +76,7 @@ def _slope(body, data, prelude, lo, hi, files, tmp):
     outs = []
     for tag, n in (("lo", lo), ("hi", hi)):
         out, labels = _assemble(_program(prelude, list(body), list(data), n), tmp, "m_" + tag, files)
-        ops = fj.run(out, print_time=False, print_termination=False).op_counter
+        ops = fj.run(out, show_progress=False, print_termination=False).op_counter
         outs.append((ops, labels))
     return (outs[1][0] - outs[0][0]) / (hi - lo), outs[0][1]
 
@@ -119,7 +119,7 @@ def compare(variants, data=(), prelude="", printer=None, quiet=False, **kw):
             out, _ = _assemble(text, tmp, "v", list(DEFAULT_FILES if kw.get("files") is None
                                                    else kw["files"]))
             io = FixedIO(b"")
-            fj.run(out, io_device=io, print_time=False, print_termination=False)
+            fj.run(out, io_device=io, show_progress=False, print_termination=False)
             digits = io.get_output(allow_incomplete_output=True).decode()
         rows.append((name, ex, sp, digits))
     base = rows[0]

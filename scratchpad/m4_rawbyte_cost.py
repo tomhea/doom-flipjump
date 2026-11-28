@@ -43,7 +43,7 @@ def build(tmp, name, body):
     p = tmp / (name + ".fj")
     p.write_text("stl.startup_and_init_all\n" + "\n".join(body) + "\nstl.loop\n", encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([consts.resolve(), p.resolve()], out, memory_width=W, print_time=False,
+    fj.assemble([consts.resolve(), p.resolve()], out, memory_width=W, show_progress=False,
                 lzma_preset=FJM_LZMA_PRESET)
     return span(out)
 

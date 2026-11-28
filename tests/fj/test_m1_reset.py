@@ -54,7 +54,7 @@ def run_clear(n, values, clear=True, repeats=1):
     src = tmp / "p.fj"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, print_time=False,
+    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
     base = min(v for k, v in labels.items() if k == "arr" or k.endswith(":arr")) // W
@@ -138,7 +138,7 @@ def run_rw(n, values, mode):
     src = tmp / "p.fj"
     src.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, print_time=False,
+    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
 

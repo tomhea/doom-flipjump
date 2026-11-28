@@ -53,8 +53,8 @@ def run(name: str, proj_fj: Path, k: int) -> int:
     (tmp / "p.fj").write_text(_prog(name, k), encoding="utf-8")
     out = tmp / "p.fjm"
     fj.assemble([proj_fj.resolve(), (tmp / "p.fj").resolve()], out,
-                memory_width=W, print_time=False, warning_as_errors=False)
-    term = fj.run(out, print_time=False, print_termination=False)
+                memory_width=W, show_progress=False, warning_as_errors=False)
+    term = fj.run(out, show_progress=False, print_termination=False)
     return term.op_counter
 
 

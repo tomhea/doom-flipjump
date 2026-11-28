@@ -170,10 +170,10 @@ def _run(tmp, name, menu_lines, events, scr0=0, frames=FRAMES):
     consts = CFG.emit_fj_consts(tmp / "fj_consts.fj")
     out = tmp / f"{name}.fjm"
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     screen = _Recording()
     io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events])))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen.frames
 
 

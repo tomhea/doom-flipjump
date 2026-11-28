@@ -143,9 +143,9 @@ def run(tmp_path, name, src, trace, seen, fj_cap) -> bytes:
     p.write_text(program(src, trace, seen), encoding="utf-8")
     consts = replace(GAME_CFG, SPR_SLOT_CAP=fj_cap).emit_fj_consts(tmp_path / ("%s_consts.fj" % name))
     out = tmp_path / ("%s.fjm" % name)
-    fj.assemble([consts.resolve(), p.resolve()], out, memory_width=W, warning_as_errors=True, print_time=False)
+    fj.assemble([consts.resolve(), p.resolve()], out, memory_width=W, warning_as_errors=True, show_progress=False)
     io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     assert term.termination_cause == fj.TerminationCause.Looping, term.termination_cause
     return io.get_output(allow_incomplete_output=True)
 

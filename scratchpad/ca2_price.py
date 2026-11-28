@@ -67,7 +67,7 @@ def run(lines, want_name, want_nib, want_val):
     files = [consts.resolve(),
              (ROOT / "src/fj/projection.fj").resolve(),
              src.resolve()]
-    fj.assemble(files, out, memory_width=W, print_time=False, debugging_file_path=dbg)
+    fj.assemble(files, out, memory_width=W, show_progress=False, debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
 
     def addr(n):

@@ -159,7 +159,7 @@ def _assemble(tmp_path, name, text, extra=()):
     consts = CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     srcs = [consts.resolve(), *[(FJ / f).resolve() for f in extra], (FJ / "sim.fj").resolve(), p.resolve()]
     out = tmp_path / ("%s.fjm" % name)
-    fj.assemble(srcs, out, memory_width=W, print_time=False)
+    fj.assemble(srcs, out, memory_width=W, show_progress=False)
     return out, srcs
 
 
@@ -292,7 +292,7 @@ def _run_frames(tmp_path, name, swap=False, mapname="E1M1"):
     text, want, _cases_, _t = _frame_text(swap, mapname)
     out, _srcs = _assemble(tmp_path, name, text, extra=())
     screen = _Recording()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     return screen.frames, want
 
 

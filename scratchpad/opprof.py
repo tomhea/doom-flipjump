@@ -104,7 +104,7 @@ elif args.m14:
     print(f"emitted {sum(p.stat().st_size for p in prog):,} chars in "
           f"{time.time() - t0:.0f}s -> assembling (the ~25-minute part)", flush=True)
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC_M14], *[p.resolve() for p in prog]],
-                fjm, memory_width=W, print_time=False, debugging_file_path=dbg)
+                fjm, memory_width=W, show_progress=False, debugging_file_path=dbg)
     print(f"assembled + labelled in {time.time() - t0:.0f}s "
           f"({fjm.stat().st_size:,} bytes)", flush=True)
 else:
@@ -113,7 +113,7 @@ else:
     mp = out / "prof.fj"
     mp.write_text(main, encoding="utf-8")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], mp.resolve()], fjm,
-                memory_width=W, print_time=False, debugging_file_path=dbg)
+                memory_width=W, show_progress=False, debugging_file_path=dbg)
     print(f"assembled + labelled in {time.time() - t0:.0f}s", flush=True)
 
 if args.m14:
@@ -186,7 +186,7 @@ else:
     screen = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
 print(f"running {args.map} @ ({vx},{vy}) under the PYTHON loop -- this is the slow part", flush=True)
 t1 = time.time()
-term = fj.run(fjm, io_device=screen, profile=True, print_time=False, print_termination=False,
+term = fj.run(fjm, io_device=screen, profile=True, show_progress=False, print_termination=False,
               flat_max_words=1 << 26)
 total = sum(HIST.values()) + sum(WFLIP_BLAME.values())
 print(f"ran {total:,} ops in {time.time() - t1:.0f}s\n", flush=True)

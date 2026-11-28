@@ -83,7 +83,7 @@ def observe(body_lines, tail_lines, array_label="arr", ncells=None):
     src = tmp / "p.fj"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False,
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
     labels = load_debugging_labels(dbg)
     cands = [k for k in labels if k == array_label or k.endswith(":" + array_label)

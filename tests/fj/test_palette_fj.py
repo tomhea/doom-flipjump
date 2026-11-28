@@ -84,10 +84,10 @@ def _run(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     script = _script()
     dev = _Dev(b"".join(bytes([1, dc, menu]) for dc, menu in script) + bytes([0]))
-    fj.run(out, io_device=dev, print_time=False, print_termination=False)
+    fj.run(out, io_device=dev, show_progress=False, print_termination=False)
     want, cur = [], 0
     for f, (dc, menu) in enumerate(script):
         k = 0 if menu else H.red_palette(dc)
@@ -187,10 +187,10 @@ def _loot_run(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     script = _loot_script()
     dev = _Dev(b"".join(bytes([1, dc, st & 0xFF, st >> 8, bc, menu]) for dc, st, bc, menu in script) + bytes([0]))
-    fj.run(out, io_device=dev, print_time=False, print_termination=False)
+    fj.run(out, io_device=dev, show_progress=False, print_termination=False)
     want, cur = [], 0
     for f, (dc, st, bc, menu) in enumerate(script):
         k = 0 if menu else palette_index(SimpleNamespace(p_damagecount=dc, p_strength=st, p_bonuscount=bc))

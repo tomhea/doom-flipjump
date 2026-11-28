@@ -74,9 +74,9 @@ def _run(tmp, tag, text):
     src = tmp / f"{tag}.fj"
     src.write_text(text, encoding="utf-8")
     out = tmp / f"{tag}.fjm"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
     io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split()
 
 

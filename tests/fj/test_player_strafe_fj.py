@@ -73,7 +73,7 @@ def build(tmp_path_factory):
         src.write_text(_program(mut), encoding="utf-8")
         out = tmp / ("strafe_%s.fjm" % (mut or "ok"))
         fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W,
-                    print_time=False)
+                    show_progress=False)
         return out
     return make
 
@@ -86,7 +86,7 @@ def _feed(records):
 
 def _run(fjm, records):
     io = FixedIO(_feed(records))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return [tuple(int(v, 16) for v in line.split(","))
             for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:len(records)]]
 

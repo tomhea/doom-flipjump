@@ -890,7 +890,7 @@ import sys
 import flipjump as fj
 from flipjump.interpreter.io_devices.FixedIO import FixedIO
 io = FixedIO(b"")
-term = fj.run(sys.argv[1], io_device=io, print_time=False, print_termination=False)
+term = fj.run(sys.argv[1], io_device=io, show_progress=False, print_termination=False)
 print(str(term.termination_cause))
 print(io.get_output(allow_incomplete_output=True).hex())
 """
@@ -913,7 +913,7 @@ def run(tmp, name, program, texts=None, timeout=600):
     prog = tmp / (name + ".fj")
     prog.write_text(program, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=W, show_progress=False)
     try:
         r = subprocess.run([sys.executable, "-c", RUNNER, str(out)], capture_output=True, text=True,
                            timeout=timeout)

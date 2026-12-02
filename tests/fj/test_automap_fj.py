@@ -256,7 +256,7 @@ def _menu_program(menu_lines, key_lines, frames, world_tic=True, walk=WALK["E1M2
         *menu_lines,                                # ends at `do_world:`
         # the world STUB's tic: the player walks DX east, DY south -- only a world frame reaches here
         *([f"    hex.add_constant 8, viewx, {dx}", f"    hex.sub_constant 8, viewy, {dy}"] if world_tic else []),
-        "    stl.screen.draw_collines",
+        "    stl.screen.draw_collines_header",
         *world,
         "frame_end:",
         "    stl.screen.end_frame W, 0",

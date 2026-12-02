@@ -1934,7 +1934,7 @@ def emit_wall_renderer(map_wad, mapname, cfg, *, tier: str, asset_wad=None, spri
     wall's fully-constant lit BYTE (`seg_lit`, computed here at Python emit time from the real
     colormap — no runtime lookup needed), storing them in `col_ceil_bands`/`col_ceil_n`/
     `col_floor_bands`/`col_floor_n`/`col_lit`; then, instead of any framebuffer raster, the frame is
-    EMITTED as the device run-stream (`stl.screen.draw_collines` + an unrolled
+    EMITTED as the device run-stream (`stl.screen.draw_collines_header` + an unrolled
     `rep(VIEW_W,x) stream.emit_column ...` — `src/fj/stream_render.fj`, which the assemble include
     list must therefore contain in this mode), decoded by `StreamScreen`. The framebuffer, the pass-2
     wall trampoline, and ALL plane-pass machinery (`render_planes_spans`/`draw_span*`/`clear_planes`)

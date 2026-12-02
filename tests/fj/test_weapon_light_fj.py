@@ -90,7 +90,7 @@ def _fj_frames(tmp_path, name, mut=None):
              *PC.decls((P.INVIS_TYPE,)),
              "hud_tail_leaf:", text, "stl.fret hud_ret", "frames:"]
     for f, (wf, ff, inv, sec) in enumerate(FRAMES):
-        lines.append("stl.screen.draw_collines")
+        lines.append("stl.screen.draw_collines_header")
         for x in range(WIDTH):
             lines += [f"stl.output_char {b}" for b in _view_column(f, x)[0]]
         lines += [*hudcode.weapon_row_lines(parts, sec),          # the view's descend leaf in `sec`, verbatim

@@ -266,7 +266,7 @@ def _tic_run(tmp_path, name, mut=None):
              "hex.if_flags rflags, 0xF0F0, fw, fm",
              "fm:", "stl.fcall menu_pal, pal_ret", ";fr",
              "fw:", "stl.fcall world_pal, pal_ret",
-             "fr:", "stl.screen.draw_collines", "stl.screen.end_frame W, 0", ";loop",
+             "fr:", "stl.screen.draw_collines_header", "stl.screen.end_frame W, 0", ";loop",
              "done:", "stl.loop",
              "rmagic: hex.vec 2", "rflags: hex.vec 2", "pal_ret: hex.vec w/4",
              "p_dc: hex.vec 2", "p_str: hex.vec 4", "p_bc: hex.vec 2", "pal_cur: hex.vec 1, 0", "pal_new: hex.vec 1",
@@ -485,7 +485,7 @@ def _shadow_run(tmp_path, name, mut=None):
              *PC.decls((P.INVIS_TYPE,)),
              "hud_tail_leaf:", text, "stl.fret hud_ret", "frames:"]
     for f, (wf, ff, inv) in enumerate(PSP):
-        lines.append("stl.screen.draw_collines")
+        lines.append("stl.screen.draw_collines_header")
         for x in range(WIDTH):
             rec, _px = _view_column(f, x)
             lines += [f"stl.output_char {b}" for b in rec]

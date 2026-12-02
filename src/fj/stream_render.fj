@@ -7,7 +7,7 @@
 // THE STREAM EMITTER — the per-column device-RUN raster. Walks a column's run-lists (ceiling band
 // list, wall run(s), floor band list, sprite fragments) and pushes each run out as `hex.print` (the
 // stl's: hex.output on the low nibble, then the high) / `cm.emit` through the colormap's device-emit
-// dispatch table (`stl.screen.draw_collines` + the table `doomfj.lut_generator.generate_emit_dispatch_table_fj`
+// dispatch table (`stl.screen.draw_collines_header` + the table `doomfj.lut_generator.generate_emit_dispatch_table_fj`
 // emits, named "cm" by the includer).
 // `emit_col_lines` is the shipped per-column entry point. (`flush_frame`, the rung-3b whole-frame
 // assembler, was retired 2026-09-11 having never shipped -- docs/handoff-m13-2s.md keeps its

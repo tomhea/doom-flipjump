@@ -129,7 +129,7 @@ def _program(menu_lines, scr0, frames):
         f"    rep({POLLS}, i) kb.poll kbstat, kbcode, kb_f, kb_b, kb_l, kb_r, kb_u, kb_sl, kb_sr, kb_fi, kb_w1, kb_w2, kb_w3, kb_w4, kb_w5, kb_now, "
         "ev_enter, ev_esc, ev_up, ev_dn, ev_help, ev_any, bad",     # P10: ev_any
         *menu_lines,                                # ends at `do_world:`
-        "    stl.screen.draw_collines",
+        "    stl.screen.draw_collines_header",
         *world,
         "frame_end:",
         "    stl.screen.end_frame W, 0",

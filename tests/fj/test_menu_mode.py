@@ -46,7 +46,7 @@ def _program(mode_init):
         menu_fj(VW, VH, LINES, 2, COLOURS, label="menu_frame", end_marker=False),
         "    ;frame_end",
         "do_world:",
-        "    stl.screen.draw_collines",
+        "    stl.screen.draw_collines_header",
         *world,
         "frame_end:",
         "stl.screen.end_frame W, 0",

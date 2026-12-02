@@ -80,7 +80,7 @@ def _program(mutate=None):
              "hud_tail_leaf:", text, "stl.fret hud_ret",
              "frames:"]
     for f, vals in enumerate(SCRIPT):
-        lines.append("stl.screen.draw_collines")
+        lines.append("stl.screen.draw_collines_header")
         if vals is None:
             for x in range(WIDTH):
                 lines += [f"stl.output_char {x}", f"stl.output_char {H}", f"stl.output_char {MENU_COLOUR}",
@@ -191,7 +191,7 @@ def _psprite_program(mutate=None):
              "pcard: hex.vec 1", "hud_ret: hex.vec w/4", "wp_frm: hex.vec 2", "fl_frm: hex.vec 1",
              "hud_tail_leaf:", text, "stl.fret hud_ret", "frames:"]
     for f, (wf, ff) in enumerate(PSPRITES):
-        lines.append("stl.screen.draw_collines")
+        lines.append("stl.screen.draw_collines_header")
         for x in range(WIDTH):
             rec, _px = _view_column(f, x)
             lines += [f"stl.output_char {b}" for b in rec]

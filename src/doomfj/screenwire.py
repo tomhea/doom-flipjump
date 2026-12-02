@@ -171,7 +171,7 @@ def frame(grid: Sequence[int], width: int, height: int) -> bytes:
 # exactly FRAME_TAIL, the bytes the program's frame tail always printed (tests/fj/test_present.py runs it).
 FRAME_END_USED_BITS = 0
 FJ_INIT_SCREEN = "stl.screen.init_screen W, H, %d" % FORMAT
-FJ_DRAW_COLLINES = "stl.screen.draw_collines"
+FJ_DRAW_COLLINES = "stl.screen.draw_collines_header"
 FJ_END_FRAME = "stl.screen.end_frame W, %d" % FRAME_END_USED_BITS
 
 

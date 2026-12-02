@@ -86,7 +86,7 @@ def _program(mutate=None):
              "hud_tail_leaf:", text, "stl.fret hud_ret",
              "frames:"]
     for f, cards in enumerate(SCRIPT):
-        lines.append("stl.screen.draw_collines")
+        lines.append("stl.screen.draw_collines_header")
         if cards is None:
             for x in range(WIDTH):
                 lines += [f"stl.output_char {x}", f"stl.output_char {H}", f"stl.output_char {MENU_COLOUR}",

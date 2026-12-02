@@ -33,7 +33,7 @@ class _Screen(InMemoryScreen):
 def _program(selected):
     return "\n".join([
         "stl.startup_and_init_all",
-        "screen.init_screen W, H, 8",
+        "stl.screen.init_screen W, H, 8",
         menu_fj(VW, VH, LINES, selected, COLOURS, label="menu_frame"),
         "stl.loop",
     ]) + "\n"

@@ -129,10 +129,10 @@ def _poses(p):
 
 
 def _dot_program(p, poses, page_lines):
-    body = ["stl.startup_and_init_all", "screen.init_screen W, H, 8"]
+    body = ["stl.startup_and_init_all", "stl.screen.init_screen W, H, 8"]
     for vx, vy in poses:
         body += [f"hex.set 8, viewx, {vx}", f"hex.set 8, viewy, {vy}", "stl.fcall am_page, am_ret",
-                 "screen.end_frame W, 0"]
+                 "stl.screen.end_frame W, 0"]
     return "\n".join(body + ["stl.loop", "am_page:", *page_lines, "stl.fret am_ret",
                              "bad: stl.loop", "am_ret: hex.vec w/4", "viewx: hex.vec 8", "viewy: hex.vec 8",
                              *A.decls(p)]) + "\n"
@@ -250,16 +250,16 @@ def _menu_program(menu_lines, key_lines, frames, world_tic=True, walk=WALK["E1M2
                         "    ")
     return "\n".join([
         "stl.startup_and_init_all",
-        "screen.init_screen W, H, 8",
+        "stl.screen.init_screen W, H, 8",
         "tm_frame:",
         *key_lines,
         *menu_lines,                                # ends at `do_world:`
         # the world STUB's tic: the player walks DX east, DY south -- only a world frame reaches here
         *([f"    hex.add_constant 8, viewx, {dx}", f"    hex.sub_constant 8, viewy, {dy}"] if world_tic else []),
-        "    screen.draw_collines",
+        "    stl.screen.draw_collines",
         *world,
         "frame_end:",
-        "    screen.end_frame W, 0",
+        "    stl.screen.end_frame W, 0",
         "    hex.inc 2, tm_count",
         "    hex.cmp 2, tm_count, tm_frames, tm_frame, tm_done, tm_done",
         "tm_done:", "    stl.loop",

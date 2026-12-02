@@ -4,7 +4,7 @@ captured output must be exactly the bytes screenwire -- the repo's one copy of t
 same command. And the device itself must accept a whole boot + frame the calls print (a stream the API refuses would
 raise there), which is the check that screenwire and the device agree.
 
-`test_draw_collines_and_end_frame` is the proof of FJ_END_FRAME's used_bits: `screen.end_frame W, 0` after a
+`test_draw_collines_and_end_frame` is the proof of FJ_END_FRAME's used_bits: `stl.screen.end_frame W, 0` after a
 draw_collines prints END_CMD and present as whole bytes (FRAME_TAIL), the bytes the frame tail always printed."""
 import flipjump as fj
 from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen

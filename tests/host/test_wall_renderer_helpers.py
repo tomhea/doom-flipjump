@@ -104,7 +104,7 @@ def test_the_icon_needs_no_wad_at_all():
     sprites at all. A generated icon cannot be missing."""
     macro, calls = window_chrome_fj()
     assert macro and calls
-    assert calls[0].startswith("screen.set_window_title")
+    assert calls[0].startswith("stl.screen.set_window_title")
     assert "doom_window_icon" in calls
 
 
@@ -144,11 +144,11 @@ def test_the_macro_the_prelude_calls_is_the_macro_the_block_defines():
 
 
 def test_the_title_packing_is_what_the_screen_macro_unpacks():
-    """Round-trip through the REAL device. `screen.set_window_title` emits `stl.output text`, which is
+    """Round-trip through the REAL device. `stl.screen.set_window_title` emits `stl.output text`, which is
     `rep(((#text)+7)>>3, i) stl.output_char (text >> (8*i)) & 0xff`, so the packed integer is
     least-significant BYTE first and its byte length must be the utf-8 byte count."""
     _macro, calls = window_chrome_fj()
-    call = next(c for c in calls if c.startswith("screen.set_window_title"))
+    call = next(c for c in calls if c.startswith("stl.screen.set_window_title"))
     big = int(call.split(None, 1)[1], 16)
     n = (big.bit_length() + 7) // 8
     assert n == len(WINDOW_TITLE.encode("utf-8"))
@@ -587,7 +587,7 @@ def _restart():
 
 def test_the_menu_omits_exactly_the_frame_end_byte():
     """The trap the docstring names: both producers fall into the SAME tail, whose last line is
-    `screen.end_frame W, 0` (END_CMD, present). A second END_CMD leaves a stray opcode, and jumping past the tail breaks
+    `stl.screen.end_frame W, 0` (END_CMD, present). A second END_CMD leaves a stray opcode, and jumping past the tail breaks
     `selfreset.emit_reset_part`'s assert -- a broken menu that costs a full game build to discover. `doomfj.menu`
     itself is well tested; this wrapper was not tested at all."""
     cfg = Config()

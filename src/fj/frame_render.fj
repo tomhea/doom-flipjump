@@ -1859,8 +1859,7 @@ ns frame {
     //   The hot-data block does today -- `pclm` 0x873C0 through `wrej`, all below 2^20, with
     //   about 1,827 ops of headroom. It is NOT self-evident and it is NOT safe to assume:
     //   config.py turns SLOT_SHIFT into 2 the moment PID_BYTES becomes 2, which makes sfslot
-    //   alone 2,621,440 bits and would break every narrow arm SILENTLY. fj has no assert
-    //   directive and rep() cannot take a label-dependent count, so the check lives in
+    //   alone 2,621,440 bits and would break every narrow arm SILENTLY. The check lives in
     //   scratchpad/12m/ritual.py, which refuses to keep a build that violates it.
     // The filler is INSIDE the macro behind its own jump, so every expansion is exactly the size
     // of the 8-hex arm (626 + 1 + 383 = 1,010) and no call site needs a local filler.

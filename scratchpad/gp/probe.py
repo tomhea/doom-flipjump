@@ -593,7 +593,7 @@ def _lean_fjm(path):
     import numpy as np
     from flipjump.fjm.fjm_reader import read_fjm_raw
     header, data = read_fjm_raw(Path(path))
-    width, segs, relative = header.memory_width, header.segments, header.relative_jumps
+    width, segs, relative = header.memory_width, header.segments, header.version.relative_jumps
     if width != 32:
         raise ValueError("the lean loader is written for w=32; use loader='fjmrunner'")
     words = np.frombuffer(data, dtype="<u4")

@@ -87,8 +87,9 @@ def stats(pool):
     """What became of the tables the pool met:
       moved       left the program's code (in_blocks + overflowed)
       in_blocks   took a slot of their group's block
-      overflowed  placed in no block: their group got none, or the program's words cannot be pinned at all
-      declined    too wide for any slot, in a group that has a block: stayed inline (and broke the group)
+      overflowed  placed in no block: their group got none, or they are too wide for any slot (which breaks their
+                  group), or the program's words cannot be pinned at all
+      declined    too wide for any slot, and the pool had no room left for them: stayed inline
       ungrouped   dispatched through no word the pool can name: stayed inline
     """
     placed = bases(pool)

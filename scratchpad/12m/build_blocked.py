@@ -348,7 +348,7 @@ def main(argv=None, labels_out=None):
     for pool in pools:
         stats, census = pool_report.stats(pool), pool.merged_census()
         print("  one pass: %s tables deferred; the census: %s groups, %s tables; "
-              "%s declined (too wide for any slot)"
+              "%s declined (too wide for any slot, and no room left for them)"
               % (format(stats["moved"], ","), format(len(census), ","),
                  format(sum(sum(widths.values()) for widths in census.values()), ","),
                  format(stats["declined"], ",")), flush=True)
@@ -364,9 +364,10 @@ def main(argv=None, labels_out=None):
     print("assemblies: %d; blocked per assembly: %s"
           % (len(pools), ", ".join(format(pool_report.stats(q)["in_blocks"], ",") for q in pools)), flush=True)
     stats = pool_report.stats(last)
-    print("declined (too wide for any slot): %s" % format(stats["declined"], ","), flush=True)
+    print("declined (too wide for any slot, and no room left for them): %s" % format(stats["declined"], ","),
+          flush=True)
     # BROKEN GROUPS is the number that matters, not the decline count: `pinned_words` excludes a
-    # broken group ENTIRELY, so one declined table un-pins every sibling table in its group.
+    # broken group ENTIRELY, so one too-wide table un-pins every sibling table in its group.
     print("broken groups: %s of %s (these lose their pin for ALL their tables)"
           % (format(len(pool_report.broken_groups(last)), ","), format(len(last.blocks), ",")), flush=True)
     if last.unpins:

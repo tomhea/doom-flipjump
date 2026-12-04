@@ -97,12 +97,21 @@ def test_the_counts_blob_is_the_pools_census(tmp_path):
     assert blob["alias"] == {}
 
 
-def test_a_table_wider_than_any_slot_stays_inline_and_breaks_its_group(tmp_path):
+def test_a_table_wider_than_any_slot_goes_after_the_blocks_and_breaks_its_group(tmp_path):
     pool = _assembled(tmp_path, max_slot_ops=8)
-    assert pool_report.stats(pool) == {"moved": 0, "in_blocks": 0, "overflowed": 0, "declined": TABLES,
+    assert pool_report.stats(pool) == {"moved": TABLES, "in_blocks": 0, "overflowed": TABLES, "declined": 0,
                                        "ungrouped": 0}
     assert pool_report.broken_groups(pool) == set(A_GROUPS + B_GROUPS)
     assert pool_report.blocked_words(pool) == {}              # no word to pin: no group has a table in its block
+
+
+def test_a_table_wider_than_any_slot_stays_inline_when_the_pool_has_no_room_left(tmp_path):
+    # every block is empty (no table fits a slot), so the pool's room is all for the too-wide tables: 40 of them
+    room = 40
+    pool = _assembled(tmp_path, max_slot_ops=8, pool_end=BASE + room * 16 * OP_BITS)
+    assert pool_report.stats(pool) == {"moved": room, "in_blocks": 0, "overflowed": room, "declined": TABLES - room,
+                                       "ungrouped": 0}
+    assert pool_report.broken_groups(pool) == set(A_GROUPS + B_GROUPS)
 
 
 def test_a_pool_too_short_for_every_block_overflows_the_groups_that_got_none(tmp_path):

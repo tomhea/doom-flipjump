@@ -141,7 +141,7 @@ def measure(fjm_path):
     for st in states:
         feed, nth = m14_feed(st)
         core = fresh()
-        scr = StreamScreen(stdin=feed, n_things=nth)
+        scr = StreamScreen(stdin=feed)
         core.attach_device(scr)
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         hits = walk(pristine, core)

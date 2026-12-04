@@ -148,7 +148,7 @@ class MF(StreamScreen):
 
 
 def run(core, blob, start_ip=0):
-    scr = MF(stdin=blob, n_things=len(RT))
+    scr = MF(stdin=blob)
     core.attach_device(scr)
     _c, ops, _e, _l2, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF,
                                     last_ops_length=0, start_ip=start_ip)

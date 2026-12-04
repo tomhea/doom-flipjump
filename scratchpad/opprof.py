@@ -179,7 +179,7 @@ if args.m14:
             + encode_things([(t.x << 16, t.y << 16) for t in _draw])
             + encode_bindings([_rm.point_in_subsector(_cmap, t.x, t.y) for t in _draw])
             + encode_visibility([1] * _nvis))
-    screen = StreamScreen(stdin=feed, n_things=len(_draw))
+    screen = StreamScreen(stdin=feed)
     print(f"M14 wire: {len(_draw)} things, {len(feed)} bytes, WARM bindings, keys=0", flush=True)
 else:
     screen = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))

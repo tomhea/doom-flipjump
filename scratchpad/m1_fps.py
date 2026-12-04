@@ -101,7 +101,7 @@ def host_restore_path():
     frames = []
     for v in CH:
         core = image(R_OLD)                       # <- THE ~52 ms whole-image restore
-        scr = MF(stdin=wire(*v), n_things=len(RT))
+        scr = MF(stdin=wire(*v))
         core.attach_device(scr)
         core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         frames += scr.frames
@@ -113,7 +113,7 @@ def loop_path():
     """M1: load the image ONCE, run every frame in a single execution."""
     w0, c0 = time.perf_counter(), time.process_time()
     core = image(R_NEW)
-    scr = MF(stdin=b"".join(wire(*v) for v in CH), n_things=len(RT))
+    scr = MF(stdin=b"".join(wire(*v) for v in CH))
     core.attach_device(scr)
     core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     fr = list(scr.frames)

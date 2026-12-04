@@ -247,7 +247,7 @@ if args.sweep:
 
 
 def run(core, f, start_ip=0):
-    scr = StreamScreen(stdin=f, n_things=len(RT))
+    scr = StreamScreen(stdin=f)
     core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF,
                                    last_ops_length=0, start_ip=start_ip)

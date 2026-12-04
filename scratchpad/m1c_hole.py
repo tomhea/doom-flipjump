@@ -118,7 +118,7 @@ def coalesce(ws):
 PATCH = [(a, [PRIST.get_word(x) for x in range(a, b)]) for a, b in coalesce(words)]
 
 core = fresh()
-scr = StreamScreen(stdin=FEED, n_things=len(rt))
+scr = StreamScreen(stdin=FEED)
 core.attach_device(scr)
 t0 = time.perf_counter()
 _c, ops1, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
@@ -130,7 +130,7 @@ print(f"restored {len(PATCH):,} runs; now running frame 2 "
       f"({'FULL set -- this is the CONTROL' if args.drop == 'none' else 'set MINUS ' + args.drop})",
       flush=True)
 
-scr2 = StreamScreen(stdin=FEED, n_things=len(rt))
+scr2 = StreamScreen(stdin=FEED)
 core.attach_device(scr2)
 t0 = time.perf_counter()
 _c, ops2, _e, _l, _p = core.run(scr2.read_bit, scr2.write_bit, IOReadOnEOF, last_ops_length=0)

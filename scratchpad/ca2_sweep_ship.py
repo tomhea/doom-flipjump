@@ -119,7 +119,7 @@ def image(r):
 
 def run(r, vx, vy, va):
     core = image(r)
-    scr = MF(stdin=wire(vx, vy, va), n_things=len(RT))
+    scr = MF(stdin=wire(vx, vy, va))
     core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops, scr.frames

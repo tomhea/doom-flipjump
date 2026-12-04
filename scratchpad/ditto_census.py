@@ -86,7 +86,7 @@ for vx, vy, va in VPS:
         core.add_segment(seg, n)
     for start, vals in runner._runs:
         core.set_words(start, vals)
-    scr = Tap(stdin=encode_feed(vx << 16, vy << 16, va, 0) + tail, n_things=len(rt))
+    scr = Tap(stdin=encode_feed(vx << 16, vy << 16, va, 0) + tail)
     core.attach_device(scr)
     core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     data = bytes(scr.tap)

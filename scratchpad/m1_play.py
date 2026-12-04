@@ -165,7 +165,7 @@ print("PLAYING %d frames on %s" % (args.frames, Path(args.loop_fjm).name), flush
 t0 = time.perf_counter()
 rl = load(args.loop_fjm)
 core = image(rl)
-scr = PlayScreen(KEYS, n_things=len(RT))
+scr = PlayScreen(KEYS)
 core.attach_device(scr)
 _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
 frames = list(scr.frames)
@@ -199,7 +199,7 @@ bad = []
 t1 = time.perf_counter()
 for k, st in enumerate(states):
     c2 = image(ro)
-    s2 = StreamScreen(stdin=wire(st, KEYS[k]), n_things=len(RT))
+    s2 = StreamScreen(stdin=wire(st, KEYS[k]))
     c2.attach_device(s2)
     c2.run(s2.read_bit, s2.write_bit, IOReadOnEOF, last_ops_length=0)
     if bytes(s2.pixel_indices) != frames[k]:

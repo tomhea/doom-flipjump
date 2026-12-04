@@ -182,8 +182,7 @@ def main():
             k = states.get(si, 0)
             assert 0 <= k < len(tbl[si]), (si, k)
             core.set_words(dbase + 2 * slot + 1, [k << VAL_SHIFT])
-        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail,
-                           n_things=len(runtime))
+        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail)
         core.attach_device(scr)
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         out = (bytes(scr.pixel_indices), ops)
@@ -204,8 +203,7 @@ def main():
             core.add_segment(seg, n)
         for start, vals in r._runs:
             core.set_words(start, vals)
-        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail,
-                           n_things=len(runtime))
+        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail)
         core.attach_device(scr)
         core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         out = bytes(scr.pixel_indices)

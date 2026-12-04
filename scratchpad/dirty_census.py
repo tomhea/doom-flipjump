@@ -66,7 +66,7 @@ args = ap.parse_args()
 def m14_feed(state=None):
     """The M14 binary wire at the SPAWN state, keys=0, warm bindings -- the same composite
     `m14_sweep.py` sends, so the frame this censuses is the frame that sweep measured. Returns
-    (bytes, n_things) because StreamScreen must be told how many bindings to decode back."""
+    (bytes, n_things): the feed, and how many runtime things are in it."""
     from doomfj.config import Config
     from doomfj.fixedpoint import _signed
     from doomfj.mapcompiler import bake_bsp
@@ -107,8 +107,8 @@ def fresh(r):
     return core
 
 
-def run_one(r, core, feed, n_things=0):
-    scr = StreamScreen(stdin=feed, n_things=n_things)
+def run_one(r, core, feed):
+    scr = StreamScreen(stdin=feed)
     core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops
@@ -184,9 +184,9 @@ if args.exact:
 
     union = set()
     for st in STATES:
-        feed, nth = (m14_feed(st) if args.m14 else (args.feed.encode(), 0))
+        feed, _nth = (m14_feed(st) if args.m14 else (args.feed.encode(), 0))
         core = b_core if st is STATES[0] else fresh(r)
-        ops = run_one(r, core, feed, nth)
+        ops = run_one(r, core, feed)
         hits = walk_diff(a_core, core, r._segments, "measure")
         union |= set(hits)
         name = "spawn" if st is None else f"({st[0] >> 16},{st[1] >> 16},{st[2]:#x})"
@@ -231,7 +231,7 @@ print(f"feed: {'BINARY wire' if args.m14 else 'three decimals'}, {len(FEED):,} b
       f"{NTH} runtime things", flush=True)
 
 dirty_core = fresh(r)
-ops = run_one(r, dirty_core, FEED, NTH)
+ops = run_one(r, dirty_core, FEED)
 after = [dirty_core.get_word(a) for a in addrs]
 n_dirty = sum(1 for x, y in zip(base, after) if x != y)
 

@@ -33,6 +33,7 @@ OP_SET_WINDOW_TITLE = 0x04    # UTF-8 bytes, then 0x00
 OP_SET_WINDOW_ICON = 0x05     # [w:8][h:8] then w*h colours of B bits
 OP_SELECT_PALETTE = 0x06      # [slot:8]
 OP_BUILTIN_PALETTE = 0x07     # [slot:8][id:8]
+OP_MESSAGE = 0x08             # [n:16] then n bytes the screen does not parse
 OP_DRAW_RAW = 0x10            # w*h colours of B bits, row-major
 OP_DRAW_COLLINES = 0x11       # columns, ended by END_CMD
 OP_PRESENT = 0x1F             # show the picture
@@ -102,6 +103,11 @@ def set_window_title(text: str) -> bytes:
 def set_window_icon(width: int, height: int, colours: Sequence[int]) -> bytes:
     assert 1 <= width <= 255 and 1 <= height <= 255 and len(colours) == width * height, (width, height, len(colours))
     return bytes([OP_SET_WINDOW_ICON, width, height]) + bytes(colours)
+
+
+def message(payload: bytes) -> bytes:
+    assert len(payload) <= 0xFFFF, len(payload)
+    return bytes([OP_MESSAGE, len(payload) & 0xFF, len(payload) >> 8]) + payload
 
 
 def column(x: int, items: Iterable[tuple], height: int) -> bytes:
@@ -195,6 +201,12 @@ def fj_set_window_title(text: str) -> str:
 def fj_set_window_icon_header(width: int, height: int) -> str:
     assert 1 <= width <= 255 and 1 <= height <= 255, (width, height)
     return "stl.screen.set_window_icon_header %d, %d" % (width, height)
+
+
+def fj_message_header(length: int) -> str:
+    """the header of a message of `length` bytes; the program outputs the bytes itself, right after it"""
+    assert 0 <= length <= 0xFFFF, length
+    return "stl.screen.message_header %d" % length
 
 
 FRAME_TAIL = bytes([END_CMD, OP_PRESENT])     # what FJ_END_FRAME prints: the end of every frame's command

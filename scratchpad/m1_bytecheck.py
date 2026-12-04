@@ -177,7 +177,7 @@ STATES = [(_signed(_sp.x, 32) >> 16, _signed(_sp.y, 32) >> 16, _sp.angle, 0),
 bad, ctl_hits, ok = {}, {k: set() for k in known}, True
 for st in STATES:
     core = fresh()
-    scr = StreamScreen(stdin=wire(*st), n_things=len(_RT))
+    scr = StreamScreen(stdin=wire(*st))
     core.attach_device(scr)
     t0 = time.perf_counter()
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)

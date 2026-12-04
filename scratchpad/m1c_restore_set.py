@@ -187,7 +187,7 @@ PRISTINE = fresh()
 
 
 def run(core, f):
-    scr = StreamScreen(stdin=f, n_things=len(RT))
+    scr = StreamScreen(stdin=f)
     core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops, bytes(scr.pixel_indices)

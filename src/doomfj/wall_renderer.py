@@ -31,8 +31,9 @@ from doomfj.reference_model import (ANG90, ANGLE_TURN, ANGLE_TURN_TAP, FORWARD_M
 from doomfj.config import DOOR_TOP_STEP_LEGACY, Config, map_cfg              # M8: a map's SWITCH_TEX
 from doomfj import screenwire as SW                                         # the screen API (flipjump io_devices/README.md)
 from doomfj import switches as _switches, switchcode as _switchcode        # M8: the switch textures
-from doomfj.wireformat import (MAGIC as WIRE_MAGIC, STATE_CMD as WIRE_STATE_CMD,
-                               THING_CMD as WIRE_THING_CMD,
+from doomfj.wireformat import (MAGIC as WIRE_MAGIC, STATE_TAG as WIRE_STATE_TAG,
+                               STATE_BYTES as WIRE_STATE_BYTES, THING_TAG as WIRE_THING_TAG,
+                               BINDING_OUT_BYTES as WIRE_BINDING_OUT_BYTES,
                                KEY_FORWARD_MASK, KEY_BACK_MASK,
                                KEY_TURN_LEFT_MASK, KEY_TURN_RIGHT_MASK, KEY_USE_MASK,
                                KEY_STRAFE_LEFT_MASK, KEY_STRAFE_RIGHT_MASK)     # M7 P4.1
@@ -517,11 +518,22 @@ def _state_wire_lines(*, sim: bool = False, collide: bool = False, door_lines=()
         *_int_part_lines("vx", "viewx", "vxsx", "vxdone"),
         *_int_part_lines("vy", "viewy", "vysx", "vydone"),
         # ... and the state goes straight back out, so the host can relay it into the next frame
-        # without recomputing anything: one command byte + three 4-byte words, ahead of the frame's
-        # own records (the device reads it as an ordinary present command).
-        f"stl.output_char {WIRE_STATE_CMD}",
+        # without recomputing anything: one screen message (doomfj.wireformat's host channel) of the
+        # tag byte + three 4-byte words, ahead of the frame's own records.
+        SW.fj_message_header(1 + WIRE_STATE_BYTES),
+        f"stl.output_char {WIRE_STATE_TAG}",
         "stream.emit_bytes4 viewx", "stream.emit_bytes4 viewy", "stream.emit_bytes4 viewangle",
     ]
+
+
+def _bindings_echo_lines(n_things: int) -> list:
+    """The fj that hands the `n_things` runtime things' bindings (`thss_rt`) back to the host: one screen message
+    (doomfj.wireformat's host channel) of the tag byte + 4 bytes a thing.
+
+    At module level for `_state_wire_lines`' reason: `tests/fj/test_state_wire.py` runs THIS TEXT."""
+    return [SW.fj_message_header(1 + WIRE_BINDING_OUT_BYTES * n_things),
+            f"stl.output_char {WIRE_THING_TAG}",
+            f"rep({n_things}, i) stream.emit_bytes4 thss_rt + i*16*dw"]
 
 
 # M5 — how many `kb.poll` expansions one standalone frame runs. Each is its own expansion (a
@@ -4130,8 +4142,7 @@ def emit_wall_renderer(map_wad, mapname, cfg, *, tier: str, asset_wad=None, spri
            # (the value's 4 nibbles), 4 bytes out (emit_bytes4 is the emitter this protocol has).
            f"rep({_MT_NT}, i) hex.input 2, thss_rt + i*16*dw",
            f"sim.bind_things thpos_rt, thss_rt, {_MT_NT}",
-           f"stl.output_char {WIRE_THING_CMD}",
-           f"rep({_MT_NT}, i) stream.emit_bytes4 thss_rt + i*16*dw"] if moving_things else []),
+           *_bindings_echo_lines(_MT_NT)] if moving_things else []),
         # M14.5: ... and the baked things' visibility, last on the wire. IN only: the host decides
         # what has been picked up, fj only reads it, at a fixed address per call site (section 3.3).
         *([f"rep({_MT_NVIS}, i) hex.input 1, thvis + i*2*dw"]

@@ -61,7 +61,7 @@ PRIS = [core.get_word(a) for a in range(8)]
 
 
 def run(tag):
-    scr = StreamScreen(stdin=FEED, n_things=len(rt))
+    scr = StreamScreen(stdin=FEED)
     core.attach_device(scr)
     t0 = time.perf_counter()
     try:

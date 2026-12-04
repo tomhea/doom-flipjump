@@ -156,8 +156,7 @@ def main():
             core.set_words(start, vals)
         for w, v in zip(WORDS, carry):
             core.set_words(w, [v])
-        scr = StreamScreen(stdin=encode_feed(state.x, state.y, state.angle, keys) + blob_tail,
-                           n_things=len(runtime))
+        scr = StreamScreen(stdin=encode_feed(state.x, state.y, state.angle, keys) + blob_tail)
         core.attach_device(scr)
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         px = bytes(scr.pixel_indices)

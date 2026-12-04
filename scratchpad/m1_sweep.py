@@ -127,7 +127,7 @@ t0 = time.perf_counter()
 ops_each, pics = [], []
 for k, v in enumerate(VPS):
     core = image(R_OLD)
-    scr = MF(stdin=wire(*v), n_things=len(RT))
+    scr = MF(stdin=wire(*v))
     core.attach_device(scr)
     _c, o, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     assert len(scr.frames) == 1, f"old binary presented {len(scr.frames)} frames"
@@ -144,7 +144,7 @@ print(f"  median {med:,.0f}   mean {statistics.mean(ops_each):,.0f}   "
 print("the same frames in ONE run on the LOOPING binary ...", flush=True)
 t1 = time.perf_counter()
 core = image(R_NEW)
-scr = MF(stdin=b"".join(wire(*v) for v in VPS), n_things=len(RT))
+scr = MF(stdin=b"".join(wire(*v) for v in VPS))
 core.attach_device(scr)
 _c, loop_ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
 loop_pics = list(scr.frames)

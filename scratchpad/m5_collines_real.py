@@ -145,7 +145,7 @@ def main():
         core.add_segment(seg, n)
     for start, vals in runner._runs:
         core.set_words(start, vals)
-    lab = TapScreen(stdin=blob, n_things=len(runtime))
+    lab = TapScreen(stdin=blob)
     core.attach_device(lab)
     _c, ops, _e, _l, _p = core.run(lab.read_bit, lab.write_bit, IOReadOnEOF, last_ops_length=0)
     tap, host_only, lab_frames = bytes(lab.tap), list(lab.host_only), list(lab.frames)
@@ -174,7 +174,7 @@ def main():
     # CONTROL: the LAB decoder on a stream reshaped the SAME way except for the flush bytes
     # (which it needs and upstream must not have). If this differs from the run's own frames, the
     # host-echo removal is what is wrong -- a different bug that looks identical in a pixel diff.
-    control = _Recording(StreamScreen)(n_things=len(runtime))
+    control = _Recording(StreamScreen)()
     core.attach_device(control)
     feed(control, standalone_stream(tap, [h for h in host_only if h[2].startswith("0x1")]))
     ctl_ok = control.frames == lab_frames

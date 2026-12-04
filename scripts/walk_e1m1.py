@@ -265,7 +265,7 @@ def main():
     def render_headless(keys):
         """`render()` without the window -- same wire, same state adoption, no pygame."""
         nonlocal st, px, py, ang, binds
-        screen = StreamScreen(stdin=wire(keys), n_things=NTH)
+        screen = StreamScreen(stdin=wire(keys))
         ops = runner.run(screen)
         if sim:
             st = screen.state
@@ -334,7 +334,7 @@ def main():
         here: `st` is the program's output, not the host's variable."""
         nonlocal st, px, py, ang, binds
         t = time.perf_counter()
-        screen = StreamScreen(stdin=wire(keys), n_things=NTH)
+        screen = StreamScreen(stdin=wire(keys))
         ops = runner.run(screen)
         if sim:
             st = screen.state                   # <- the new position, FROM THE FRAME
@@ -381,7 +381,7 @@ def main():
 
             class _LoopDevice(StreamScreen):
                 def __init__(self, **kw):
-                    super().__init__(stdin=b"", n_things=NTH, **kw)
+                    super().__init__(stdin=b"", **kw)
                     self.stop = False
                     self.tics = 0
                     self.t0 = time.perf_counter()

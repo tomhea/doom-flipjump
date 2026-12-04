@@ -194,7 +194,7 @@ def build():
 
 
 def run(fjm, feed):
-    scr = StreamScreen(stdin=feed, n_things=len(RT) if MOVING else 0)
+    scr = StreamScreen(stdin=feed)
     term = fj.run(fjm, io_device=scr, show_progress=False, print_termination=False,
                   flat_max_words=RENDER_FLAT_MAX_WORDS)
     return scr, term

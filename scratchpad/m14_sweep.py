@@ -65,7 +65,6 @@ print(f"{len(pts)} walkable grid points x {args.angles} angles", flush=True)
 # steady state is what the median should measure; feeding all-dirty would measure a cold start,
 # which happens once. `--cold` measures that instead, and both are worth reporting.
 THINGS = b""
-NTH = 0
 if args.things:
     from doomfj.mapcompiler import bake_bsp
     art = WadFile.from_path(str(ROOT / "assets/freedoom1.wad"))
@@ -85,7 +84,6 @@ if args.things:
              else [rm.point_in_subsector(cmap, t.x, t.y) for t in drawable])
     THINGS += encode_bindings(binds)
     THINGS += encode_visibility([1] * nvis)
-    NTH = len(drawable)
     print(f"thing block: {len(drawable)} runtime things ({sum(baked)} baked), {len(THINGS)} bytes "
           f"({'COLD -- all dirty' if args.cold else 'WARM -- steady state'})", flush=True)
 
@@ -95,8 +93,7 @@ worst = (0, None)
 for i, (x, y) in enumerate(pts):
     for k in range(args.angles):
         va = (k << 30) & 0xFFFFFFFF
-        ops = r.run(StreamScreen(stdin=encode_feed_mapunits(x, y, va) + THINGS,
-                                 n_things=NTH))
+        ops = r.run(StreamScreen(stdin=encode_feed_mapunits(x, y, va) + THINGS))
         allops.append(ops)
         rows.append((x, y, va, ops))
         if ops > worst[0]:

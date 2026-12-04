@@ -54,6 +54,13 @@ def test_window_chrome_commands(tmp_path):
          SW.set_window_title(title) + SW.set_max_fps(35) + SW.set_window_icon(2, 1, [7, 0]))
 
 
+def test_message_header_command(tmp_path):
+    """message_header prints the command and the length; the bytes after it are the program's own"""
+    _run(tmp_path, "message", [SW.fj_message_header(3), "stl.output_char 31", "stl.output_char 0",
+                               "stl.output_char 200", SW.fj_message_header(0), SW.fj_message_header(300)],
+         SW.message(bytes([31, 0, 200])) + SW.message(b"") + SW.message(bytes(300))[:-300])
+
+
 def test_the_device_accepts_a_boot_and_a_frame_the_macros_print(tmp_path):
     """the calls' stream through the REAL device: init, a palette, the chrome, one column, end_frame -- presented"""
     c = Config()

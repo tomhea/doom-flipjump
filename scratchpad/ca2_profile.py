@@ -103,7 +103,7 @@ for s, n in r._segments:
     core.add_segment(s, n)
 for st, vals in r._runs:
     core.set_words(st, vals)
-scr = StreamScreen(stdin=WIRE, n_things=len(RT))
+scr = StreamScreen(stdin=WIRE)
 core.attach_device(scr)
 _c, fast_ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, fj.IOReadOnEOF, last_ops_length=0)
 fast_pic = bytes(scr.pixel_indices)
@@ -116,7 +116,7 @@ del core, scr
 print("profiling (pure-python featured loop, ~0.5-1M ops/s) ...", flush=True)
 t0 = time.perf_counter()
 h = IPHistogram(BSHIFT)
-scr2 = StreamScreen(stdin=WIRE, n_things=len(RT))
+scr2 = StreamScreen(stdin=WIRE)
 # the PUBLIC fj.run does not expose breakpoint_handler -- that hook lives on the interpreter's
 # own entry point, which is also what selects the featured (instrumented) loop.
 term = fjm_run_run(path, io_device=scr2, breakpoint_handler=h, show_progress=False,

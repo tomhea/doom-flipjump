@@ -132,7 +132,7 @@ def fresh(r):
 
 
 def run_one(r, core, blob):
-    scr = StreamScreen(stdin=blob, n_things=NTH)
+    scr = StreamScreen(stdin=blob)
     core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops, bytes(scr.pixel_indices)

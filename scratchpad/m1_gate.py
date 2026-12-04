@@ -140,7 +140,7 @@ def run_all(fjm, blob):
         core.add_segment(s, n)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    scr = MultiFrameScreen(stdin=blob, n_things=len(RT))
+    scr = MultiFrameScreen(stdin=blob)
     core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     frames = list(scr.frames)

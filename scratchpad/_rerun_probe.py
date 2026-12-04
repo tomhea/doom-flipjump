@@ -66,7 +66,7 @@ W0 = [core.get_word(a) for a in range(4)]
 print(f"pristine words[0..3] = {[hex(v) for v in W0]}", flush=True)
 
 st = (_signed(sp.x, 32), _signed(sp.y, 32), sp.angle)
-scr = StreamScreen(stdin=feed(st), n_things=len(rt))
+scr = StreamScreen(stdin=feed(st))
 core.attach_device(scr)
 _c, ops1, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
 px1 = bytes(scr.pixel_indices)
@@ -86,12 +86,12 @@ for label, restore in (("NOTHING restored", []), ("word 1 only", [1]), ("words 0
         c2.add_segment(s, n)
     for s, vals in r._runs:
         c2.set_words(s, vals)
-    s2 = StreamScreen(stdin=feed(st), n_things=len(rt))
+    s2 = StreamScreen(stdin=feed(st))
     c2.attach_device(s2)
     c2.run(s2.read_bit, s2.write_bit, IOReadOnEOF, last_ops_length=0)   # frame 1, dirties it
     for a in restore:
         c2.set_words(a, [W0[a]])
-    s3 = StreamScreen(stdin=feed(st), n_things=len(rt))
+    s3 = StreamScreen(stdin=feed(st))
     c2.attach_device(s3)
     try:
         _c, ops2, _e, _l, _p = c2.run(s3.read_bit, s3.write_bit, IOReadOnEOF, last_ops_length=0)

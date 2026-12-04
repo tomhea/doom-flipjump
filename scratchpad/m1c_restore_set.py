@@ -74,6 +74,7 @@ from doomfj.fixedpoint import _signed                                     # noqa
 from doomfj.harness import W                                              # noqa: E402
 from doomfj.reference_model import spawn_state                            # noqa: E402
 from doomfj.wad import WadFile                                            # noqa: E402
+import flipjump                                                           # noqa: E402
 from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
 from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
@@ -271,8 +272,7 @@ def vec_names(path):
 
 VECNAMES = set()
 _fjsrc = list((ROOT / "src/fj").glob("*.fj"))
-_stl = Path(sys.modules["flipjump"].__file__).parent / "stl"
-_fjsrc += list(_stl.rglob("*.fj"))
+_fjsrc += flipjump.get_stl_paths()
 # ⚠ AND THE EMITTED PARTS. Some macros are GENERATED (`lut_generator.py` writes `w1rpat.walk_win`
 # and its `wl2: hex.vec 2` straight into the program text), so they exist in no hand-written .fj
 # file and a parser that reads only src/fj + the stl cannot see their locals. That gap left exactly

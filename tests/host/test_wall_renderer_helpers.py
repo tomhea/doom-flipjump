@@ -60,7 +60,7 @@ from doomfj.wall_renderer import (DEFAULT_MENU, DEFAULT_MENU_SELECTED, MAX_BANDS
 
 FIX = Path("tests/fixtures")
 ASSETS = FIX / "freedoom_assets.wad"
-SCREEN_FJ = Path(flipjump.__file__).parent / "stl" / "screen.fj"     # the stl's screen commands
+SCREEN_FJ = next(p for p in flipjump.get_stl_paths() if p.name == "screen.fj")     # the stl's screen commands
 
 
 # -- window chrome: the baked DOOM wordmark ---------------------------------------------------

@@ -50,7 +50,6 @@ from doomfj.reference_model import (MONSTER_TYPES, VANISHABLE_TYPES,
                                     ReferenceModel, spawn_state)
 from doomfj.wad import WadFile
 from doomfj.wall_renderer import emit_wall_renderer
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
 from tests.fj.stream_screen import StreamScreen
 
 _SRC_NAMES = ("projection.fj", "frame_render.fj",
@@ -376,10 +375,9 @@ def main():
             # The control flow inverts. Instead of the host calling the program once per tic and
             # reloading the whole image in between, the program runs continuously and the DEVICE
             # services it: read_bit builds the next tic's wire out of the state the frame just
-            # echoed, and _present blits. That is what an interactive host actually is, and it is
+            # echoed, and present blits. That is what an interactive host actually is, and it is
             # only possible because the program restores itself.
             from doomfj.fastrun import _fjcore
-            from flipjump.utils.exceptions import IOReadOnEOF as _EOF
 
             class _LoopDevice(StreamScreen):
                 def __init__(self, **kw):
@@ -413,13 +411,13 @@ def main():
                 def read_bit(self):
                     if self._in_bits == 0 and not self._inp:
                         if self.stop:
-                            raise _EOF("walker: quit")
+                            raise fj.IOReadOnEOF("walker: quit")
                         self._inp = wire(self._poll())
                     return super().read_bit()
 
-                def _present(self):
+                def present(self):
                     nonlocal st, px, py, ang, binds
-                    super()._present()
+                    super().present()
                     if self.state:
                         st = self.state
                         px, py = st[0] >> 16, st[1] >> 16
@@ -443,11 +441,11 @@ def main():
             for _st, _v in runner._runs:
                 core.set_words(_st, _v)
             dev = _LoopDevice()
-            dev.attach_memory(NativeDeviceMemory(core, runner.width))
+            core.attach_device(dev)
             print("M1 LOOP: one run, the program self-resets between tics "
                   "-- W/S move, A/D or arrows turn, P screenshot, Q quits", flush=True)
             try:
-                _c, ops, _e, _l, _pp = core.run(dev.read_bit, dev.write_bit, _EOF,
+                _c, ops, _e, _l, _pp = core.run(dev.read_bit, dev.write_bit, fj.IOReadOnEOF,
                                                 last_ops_length=0)
             except Exception as exc:
                 print(f"  run ended: {exc}", flush=True)

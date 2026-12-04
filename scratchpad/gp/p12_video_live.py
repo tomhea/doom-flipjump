@@ -18,7 +18,7 @@ import gamespeed as GS  # noqa: E402
 import m2_std_gate as gate  # noqa: E402
 import p12_video as V  # noqa: E402
 import probe as P  # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent, ScriptedKeyEventSource  # noqa: E402
+from flipjump import KeyEvent, ScriptedKeyEventSource                                    # noqa: E402
 
 
 def signed(v):

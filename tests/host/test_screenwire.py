@@ -8,8 +8,7 @@ REFUSED by it -- those are the negative controls (R9) that show the round trip c
 import random
 
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump import IODeviceException
+from flipjump import InMemoryScreen, IODeviceException
 
 from doomfj import screenwire as SW
 

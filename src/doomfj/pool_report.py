@@ -10,8 +10,7 @@ follows the pool's fields.
 `place_deferred` does once the expansion is done). That is how the tools re-derive a build's layout from its
 counts cache.
 """
-from flipjump import PoolReason
-from flipjump.assembler.inner_classes.table_pool import heat_key
+from flipjump import heat_key, PoolReason
 
 
 # ---- the census ----

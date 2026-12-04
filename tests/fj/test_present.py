@@ -7,7 +7,6 @@ raise there), which is the check that screenwire and the device agree.
 `test_draw_collines_and_end_frame` is the proof of FJ_END_FRAME's used_bits: `stl.screen.end_frame W, 0` after a
 draw_collines prints END_CMD and present as whole bytes (FRAME_TAIL), the bytes the frame tail always printed."""
 import flipjump as fj
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj import screenwire as SW
 from doomfj.config import Config
@@ -68,7 +67,7 @@ def test_the_device_accepts_a_boot_and_a_frame_the_macros_print(tmp_path):
     src.write_text("stl.startup_and_init_all\n" + "\n".join(body) + "\nstl.loop\n", encoding="utf-8")
     out = tmp_path / "boot.fjm"
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
-    screen = InMemoryScreen()
+    screen = fj.InMemoryScreen()
     fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     assert screen.frame_count == 2 and screen.max_fps == 35
     want = [0] * (c.W * c.H)

@@ -90,13 +90,12 @@ def optimal_cost(counter):
 
 
 def report(fjm, frames, top):
-    from flipjump.fjm.fjm_reader import Reader
+    from flipjump import read_fjm_header, read_fjm_memory
     from flipjump.interpreter.fjm_run import run as fjm_run
     from m2_std_gate import MENU_FRAMES, Recording, Stopper, ScriptedKeyEventSource, PcIO
     from gamespeed import events_for, script
 
-    reader = Reader(fjm)
-    rec = _Chains(reader.get_memory(), reader.memory_width)
+    rec = _Chains(read_fjm_memory(Path(fjm)), read_fjm_header(Path(fjm)).memory_width)
     per_frame = [{} for _ in range(MENU_FRAMES)] + script(0, frames)
     screen = Recording()
     keyboard = Stopper(ScriptedKeyEventSource(events_for(per_frame)), screen, len(per_frame))

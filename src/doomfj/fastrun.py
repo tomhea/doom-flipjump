@@ -8,7 +8,7 @@ wall time was setup the walker was paying over and over.
 
 `FjmRunner` hoists everything that does not depend on the frame — the parse, the segment list and
 the contiguous word runs — into the constructor, leaving per frame only (a) a fresh
-`_fjcore.Memory` + bulk `set_words`, and (b) the C run loop itself:
+`flipjump.native.Memory` + bulk `set_words`, and (b) the C run loop itself:
 
     E1M1 spawn frame, WPX+FT1        flipjump.run    FjmRunner
       per-frame wall time              2.56 s         0.187 s      (13.6x)
@@ -27,10 +27,6 @@ from typing import List, Optional, Tuple
 
 import flipjump as fj
 from flipjump import is_native_engine_active
-from flipjump.fjm import fjm_reader
-from flipjump.fjm.fjm_reader import GarbageHandling
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
 
 from doomfj.config import RENDER_FLAT_MAX_WORDS   # R6: ONE flat limit, not twelve literals
 
@@ -38,6 +34,23 @@ try:                                          # the native engine is optional (a
     from flipjump import native as _fjcore    # the built C extension still works). `_fjcore` here is
 except ImportError:                           # pragma: no cover
     _fjcore = None                            # flipjump's public module, flipjump.native
+
+
+def _contiguous_runs(memory) -> List[Tuple[int, List[int]]]:
+    """{word address: value} as (first address, the values of the consecutive addresses from it), ascending"""
+    runs: List[Tuple[int, List[int]]] = []
+    start: Optional[int] = None
+    nxt, vals = 0, []
+    for addr in sorted(memory):
+        if start is None or addr != nxt:
+            if start is not None:
+                runs.append((start, vals))
+            start, vals = addr, []
+        vals.append(memory[addr])
+        nxt = addr + 1
+    if start is not None:
+        runs.append((start, vals))
+    return runs
 
 
 class FjmRunner:
@@ -51,34 +64,20 @@ class FjmRunner:
                  flat_max_words: int = RENDER_FLAT_MAX_WORDS) -> None:
         self.fjm_path = Path(fjm_path)
         self.flat_max_words = flat_max_words
-        self._mem = fjm_reader.Reader(self.fjm_path)
-        self._mem.assert_runnable()
-        self.native = (_fjcore is not None and is_native_engine_active()
-                       and self._mem.garbage_handling == GarbageHandling.Stop)
-        self.width = self._mem.memory_width
+        header = fj.read_fjm_header(self.fjm_path)
+        header.assert_runnable()
+        self.native = _fjcore is not None and is_native_engine_active()
+        self.width = header.memory_width
         self._segments: List[Tuple[int, int]] = []
         self._runs: List[Tuple[int, List[int]]] = []
         if self.native:
-            self._segments = [(s.segment_start, s.segment_length)
-                              for s in self._mem.memory_segments]
-            # the loaded words as CONTIGUOUS runs, built once -- per frame this is just one
-            # bulk set_words per run, with no dict walk and no re-sort
-            start: Optional[int] = None
-            nxt, vals = 0, []
-            for addr in sorted(self._mem.memory):
-                if start is None or addr != nxt:
-                    if start is not None:
-                        self._runs.append((start, vals))
-                    start, vals = addr, []
-                vals.append(self._mem.memory[addr])
-                nxt = addr + 1
-            if start is not None:
-                self._runs.append((start, vals))
-        # the parsed dict is redundant either way and would sit on ~350MB for E1M1 (6.36M
-        # int->int entries) for the whole session: the native path keeps only `_runs`, and the
-        # fallback path re-reads the .fjm from disk inside `fj.run` (CR-2026-08: this release
-        # used to live inside the `if self.native:` block, leaking the dict on the fallback).
-        self._mem.memory = {}
+            self._segments = [(start, length) for start, length, _data_start, _data_length in header.segments]
+            # the file's words as CONTIGUOUS runs, built once -- per frame this is just one
+            # bulk set_words per run, with no dict walk and no re-sort.
+            # The {address: word} dict is a LOCAL: it would sit on ~350MB for E1M1 (6.36M int->int
+            # entries) for the whole session if the runner kept it (CR-2026-08). The native path
+            # keeps only `_runs`; the fallback path reads nothing here, `fj.run` reads the .fjm.
+            self._runs = _contiguous_runs(fj.read_fjm_memory(self.fjm_path))
 
     def run(self, io_device) -> int:
         """Run the program once against `io_device`; returns the op count."""
@@ -107,7 +106,7 @@ class FjmRunner:
                     self._runs = []           # the frozen image supersedes the Python-int runs
                 except RuntimeError:
                     pass
-        io_device.attach_memory(NativeDeviceMemory(core, self.width))
+        core.attach_device(io_device)
         _cause, op_count, _err, _last, _paused = core.run(
-            io_device.read_bit, io_device.write_bit, IOReadOnEOF, last_ops_length=0)
+            io_device.read_bit, io_device.write_bit, fj.IOReadOnEOF, last_ops_length=0)
         return op_count

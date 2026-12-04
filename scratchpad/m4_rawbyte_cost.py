@@ -27,7 +27,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.fjm.fjm_reader import Reader                                # noqa: E402
 
 from doomfj.config import Config                                          # noqa: E402
 from doomfj.harness import W, FJM_LZMA_PRESET                             # noqa: E402
@@ -35,7 +34,7 @@ from doomfj.lut_generator import _raw_byte_out                            # noqa
 
 
 def span(p):
-    return max(s.segment_start + s.segment_length for s in Reader(p).memory_segments)
+    return fj.read_fjm_header(p).span_words()
 
 
 def build(tmp, name, body):

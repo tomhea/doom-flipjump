@@ -18,7 +18,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj import keyboard as KB
 from doomfj.harness import W
@@ -62,7 +61,7 @@ def _assemble(tmp, name, key_lines):
 
 
 def _run(fjm, events) -> list:
-    io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
+    io = fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events]))
     fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")[:FRAMES]
 

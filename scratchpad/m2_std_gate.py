@@ -78,12 +78,8 @@ from doomfj.reference_model import GAME_RENDER_KW                          # noq
 from doomfj.things import drawable_things, skill_hidden                   # noqa: E402
 from doomfj.wall_renderer import BOOT_MENU_SKILL, BOOT_SKILL, SKILLS, STANDALONE_POLLS     # noqa: E402
 from doomfj.wireformat import KEY_NAMES                                   # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import (KeyboardIO, KeyEvent,   # noqa: E402
-                                                        ScriptedKeyEventSource)
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen            # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.interpreter.io_devices.pygame_window import PcIO                 # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import (InMemoryScreen, IOReadOnEOF, KeyboardIO, KeyEvent, PcIO,  # noqa: E402
+                      ScriptedKeyEventSource)
 
 ENTER, ESC = 0x0D, 0x1B
 # M7 P4.1 (the owner's key map): only the ARROWS turn now -- A / D strafe -- so the scripts' turns are the arrows', and
@@ -140,8 +136,8 @@ class Recording(InMemoryScreen):
         self.shown_palettes = []            # M7 P5: the palette each present showed (probe.ProbeScreen's record;
                                             # not `palettes`: the device's own slots)
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
         import hashlib
         self.shown_palettes.append(hashlib.sha1(bytes(b for rgb in self.palette for b in rgb)).hexdigest()[:12])
@@ -488,7 +484,7 @@ def run_fj(fjm, events, frames, screen_factory=Recording):
     screen = screen_factory()
     keyboard = Stopper(ScriptedKeyEventSource(events), screen, frames)
     io = PcIO(screen, keyboard)
-    io.attach_memory(NativeDeviceMemory(core, runner.width))
+    core.attach_device(io)
     _c, ops, _e, _l, _p = core.run(io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)
     out = (list(screen.frames), ops)
     del core, screen, io, runner
@@ -1180,18 +1176,15 @@ def main():
 
         def _tolerant(self, frames, events=(), probe=None, pre_run=None):
             import time as _t
-            from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
-            from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-            from flipjump.interpreter.io_devices.pygame_window import PcIO
+            from flipjump import PcIO, ScriptedKeyEventSource
             ProbeScreen, ProbeKeyboard, IOReadOnEOF = _P._devices()
             self.core.reset()
             screen = ProbeScreen(probe)
             kb = ProbeKeyboard(ScriptedKeyEventSource(list(events)), screen, frames, probe)
             io = PcIO(screen, kb)
-            dm = NativeDeviceMemory(self.core, self.width)      # the harness's own view (the screen keeps none)
-            io.attach_memory(dm)
+            self.core.attach_device(io)
             if probe is not None:
-                probe.attach(dm, self.core)
+                probe.attach(self.memory(), self.core)          # the harness's own view (the screen keeps none)
             t = _t.time()
             try:
                 _c, ops, _e, _l, _p = self.core.run(io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)

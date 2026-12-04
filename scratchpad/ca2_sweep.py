@@ -33,8 +33,7 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
 from doomfj.fastrun import FjmRunner, _fjcore                             # noqa: E402
 from doomfj.wireformat import encode_feed_mapunits
 from doomfj.wad import WadFile                                           # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                     # noqa: E402
+from flipjump import IOReadOnEOF                                         # noqa: E402
 from nb_validate import true_sector, _near_any_line                      # noqa: E402
 from tests.fj.stream_screen import StreamScreen                          # noqa: E402
 
@@ -92,7 +91,7 @@ def run(r, vx, vy, va):
     scr = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
     # the screen device must be attached to THIS core's memory (m1_sweep.py:132 does the same);
     # without it ScreenIO raises "the screen device is not attached to the interpreter memory".
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops, bytes(scr.pixel_indices)
 

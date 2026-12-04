@@ -38,7 +38,7 @@ from pathlib import Path
 
 import flipjump
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
+from flipjump import InMemoryScreen
 
 from doomfj import wall_renderer as WR
 from doomfj import wireformat as WF

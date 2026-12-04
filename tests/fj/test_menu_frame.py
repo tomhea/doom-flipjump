@@ -8,7 +8,6 @@ map and no tables — which is the whole reason M3 is cheap.
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -21,12 +20,11 @@ COLOURS = (0, 4, 176, 101)          # palette_colours of the E1M1 PLAYPAL (bg, t
 SRC = []
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     """the stock device, plus an empty input stream so the program can halt on its own."""
 
     def read_bit(self):
-        from flipjump.utils.exceptions import IOReadOnEOF
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def _program(selected):

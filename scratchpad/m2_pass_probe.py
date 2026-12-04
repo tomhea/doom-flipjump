@@ -53,8 +53,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility, keys_byte, keys_dict)
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import IOReadOnEOF                                               # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                # noqa: E402
 
 VAL_SHIFT = W.bit_length()
@@ -147,7 +146,7 @@ def main():
             core.set_words(w, [v])
         scr = StreamScreen(stdin=encode_feed(state.x, state.y, state.angle, keys) + blob_tail,
                            n_things=len(runtime))
-        scr.attach_memory(NativeDeviceMemory(core, runner.width))
+        core.attach_device(scr)
         core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         out = (bytes(scr.pixel_indices), scr.state, [core.get_word(w) for w in WORDS])
         del core, scr

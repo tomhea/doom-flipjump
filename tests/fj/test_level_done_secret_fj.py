@@ -10,7 +10,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj import menu as MN
 from doomfj import screenwire as SW
@@ -35,7 +34,7 @@ def _feed(device, data: bytes):
 
 
 def _present(data: bytes):
-    screen = InMemoryScreen()
+    screen = fj.InMemoryScreen()
     _feed(screen, SW.init_screen(W, H))
     _feed(screen, data)
     return screen

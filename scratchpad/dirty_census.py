@@ -37,8 +37,7 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 from doomfj.fastrun import FjmRunner, _fjcore                             # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                          # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -110,7 +109,7 @@ def fresh(r):
 
 def run_one(r, core, feed, n_things=0):
     scr = StreamScreen(stdin=feed, n_things=n_things)
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops
 

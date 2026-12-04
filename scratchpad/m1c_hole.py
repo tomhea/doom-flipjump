@@ -39,8 +39,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                          # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -120,7 +119,7 @@ PATCH = [(a, [PRIST.get_word(x) for x in range(a, b)]) for a, b in coalesce(word
 
 core = fresh()
 scr = StreamScreen(stdin=FEED, n_things=len(rt))
-scr.attach_memory(NativeDeviceMemory(core, r.width))
+core.attach_device(scr)
 t0 = time.perf_counter()
 _c, ops1, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
 print(f"frame 1: {ops1:,} ops in {time.perf_counter()-t0:.2f}s", flush=True)
@@ -132,7 +131,7 @@ print(f"restored {len(PATCH):,} runs; now running frame 2 "
       flush=True)
 
 scr2 = StreamScreen(stdin=FEED, n_things=len(rt))
-scr2.attach_memory(NativeDeviceMemory(core, r.width))
+core.attach_device(scr2)
 t0 = time.perf_counter()
 _c, ops2, _e, _l, _p = core.run(scr2.read_bit, scr2.write_bit, IOReadOnEOF, last_ops_length=0)
 dt = time.perf_counter() - t0

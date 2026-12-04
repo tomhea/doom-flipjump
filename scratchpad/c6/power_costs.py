@@ -11,8 +11,6 @@ import tempfile
 from pathlib import Path
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
@@ -31,9 +29,9 @@ K = 64
 BOTH = (P.INVIS_TYPE, P.SUIT_TYPE)
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     def read_bit(self):
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def ops(frag, setup, decls, tables=(), frames=False):

@@ -30,7 +30,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj import gamedata as gd
 from doomfj import hud, hudcode
@@ -956,7 +955,7 @@ def _eassemble(tmp, name, key_lines):
 
 
 def _erun(fjm, events) -> list:
-    io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
+    io = fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events]))
     fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")[:E_FRAMES]
 

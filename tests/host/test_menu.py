@@ -2,12 +2,12 @@
 
 The whole point of `doomfj.menu` is that ONE generator feeds both mirrors. These tests prove it by
 decoding the stream through the REAL device the standalone binary presents to
-(`flipjump.interpreter.io_devices.ScreenIO.InMemoryScreen`, the screen API's own decoder) and
+(`flipjump.InMemoryScreen`, the screen API's own decoder) and
 comparing pixel for pixel — so a menu that fj paints differently from what the oracle expects
 fails here, in milliseconds, instead of after an 80-minute build.
 """
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
+from flipjump import InMemoryScreen
 
 from doomfj import screenwire as SW
 from doomfj.config import Config

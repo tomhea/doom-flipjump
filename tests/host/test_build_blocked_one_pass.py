@@ -48,9 +48,8 @@ def _driver(name):
 
 
 def _run(fjm: Path) -> bytes:
-    from flipjump.interpreter import fjm_run
     io = fj.FixedIO(b"")
-    fjm_run.run(fjm, io_device=io, show_progress=False)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True)
 
 

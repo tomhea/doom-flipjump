@@ -28,8 +28,7 @@ from doomfj.reference_model import (MONSTER_TYPES, VANISHABLE_TYPES, ReferenceMo
 from doomfj.things import baked_thing_mask, vanishable_slots
 from doomfj.wad import WadFile
 from doomfj.wireformat import encode_bindings, encode_feed, encode_things, encode_visibility
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
+from flipjump import IOReadOnEOF
 from tests.fj.stream_screen import StreamScreen
 
 FJM = sys.argv[1] if len(sys.argv) > 1 else "scratchpad/fjmcache/m14_bin_things_cull.fjm"
@@ -68,7 +67,7 @@ print(f"pristine words[0..3] = {[hex(v) for v in W0]}", flush=True)
 
 st = (_signed(sp.x, 32), _signed(sp.y, 32), sp.angle)
 scr = StreamScreen(stdin=feed(st), n_things=len(rt))
-scr.attach_memory(NativeDeviceMemory(core, r.width))
+core.attach_device(scr)
 _c, ops1, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
 px1 = bytes(scr.pixel_indices)
 st1 = scr.state
@@ -88,12 +87,12 @@ for label, restore in (("NOTHING restored", []), ("word 1 only", [1]), ("words 0
     for s, vals in r._runs:
         c2.set_words(s, vals)
     s2 = StreamScreen(stdin=feed(st), n_things=len(rt))
-    s2.attach_memory(NativeDeviceMemory(c2, r.width))
+    c2.attach_device(s2)
     c2.run(s2.read_bit, s2.write_bit, IOReadOnEOF, last_ops_length=0)   # frame 1, dirties it
     for a in restore:
         c2.set_words(a, [W0[a]])
     s3 = StreamScreen(stdin=feed(st), n_things=len(rt))
-    s3.attach_memory(NativeDeviceMemory(c2, r.width))
+    c2.attach_device(s3)
     try:
         _c, ops2, _e, _l, _p = c2.run(s3.read_bit, s3.write_bit, IOReadOnEOF, last_ops_length=0)
         px2 = bytes(s3.pixel_indices)

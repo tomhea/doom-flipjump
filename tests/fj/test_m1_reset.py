@@ -27,8 +27,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.utils.functions import load_debugging_labels
 
 from doomfj.fastrun import FjmRunner, _fjcore
 from doomfj.harness import W
@@ -56,7 +54,7 @@ def run_clear(n, values, clear=True, repeats=1):
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
     fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
     base = min(v for k, v in labels.items() if k == "arr" or k.endswith(":arr")) // W
 
     r = FjmRunner(out, flat_max_words=1 << 24)
@@ -65,7 +63,7 @@ def run_clear(n, values, clear=True, repeats=1):
         core.add_segment(s, ln)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     return [core.get_word(base + 2 * i + 1) >> VAL_SHIFT for i in range(n + 2)]
 
 
@@ -140,7 +138,7 @@ def run_rw(n, values, mode):
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
     fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
 
     def base(name):
         return min(v for k, v in labels.items() if k == name or k.endswith(":" + name)) // W
@@ -151,7 +149,7 @@ def run_rw(n, values, mode):
         core.add_segment(sg, ln)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     arr = [core.get_word(base("arr") + 2 * i + 1) >> VAL_SHIFT for i in range(n + 2)]
     got = ([core.get_word(base("out") + 2 * i + 1) >> VAL_SHIFT for i in range(n)]
            if mode == "read" else None)

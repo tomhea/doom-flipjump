@@ -60,8 +60,7 @@ args = ap.parse_args()
 # gate cannot drift apart on what a frame IS.
 from doomfj.config import Config                                      # noqa: E402
 from doomfj.fastrun import FjmRunner, _fjcore                         # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                  # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                      # noqa: E402
 from tests.fj.stream_screen import StreamScreen                       # noqa: E402
 from doomfj.mapcompiler import bake_bsp                               # noqa: E402
 from doomfj.fixedpoint import _signed                                 # noqa: E402
@@ -179,7 +178,7 @@ bad, ctl_hits, ok = {}, {k: set() for k in known}, True
 for st in STATES:
     core = fresh()
     scr = StreamScreen(stdin=wire(*st), n_things=len(_RT))
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    core.attach_device(scr)
     t0 = time.perf_counter()
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     name = "(%d,%d,%#x,k=%d)" % st

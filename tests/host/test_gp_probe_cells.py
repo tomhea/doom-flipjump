@@ -214,10 +214,14 @@ class _ReadingCore:
     """the engine's part of GameBinary.run with no program: `before` runs, then 12 input bits are read"""
 
     def __init__(self, before=lambda: None):
-        self.before, self.bits = before, []
+        self.before, self.bits, self.attached = before, [], []
 
     def reset(self):
         pass
+
+    def attach_device(self, io_device):
+        self.attached.append(io_device)
+        io_device.attach_memory(self)                   # the engine's memory attaches its device memory
 
     def run(self, read_bit, write_bit, eof, last_ops_length=0):
         self.before()
@@ -235,15 +239,52 @@ KEY_A_DOWN = [True, False, False, True] + [bool(0x41 >> i & 1) for i in range(8)
 
 
 def test_run_reads_its_events_through_the_scripted_keyboard():
-    from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent
+    from flipjump import KeyEvent
     core = _ReadingCore()
     _binary(core).run(1, [KeyEvent(0, True, 0x41)])
     assert core.bits == KEY_A_DOWN
 
 
 def test_run_reads_a_given_key_source_and_the_events_it_gets_during_the_run():
-    from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent, ScriptedKeyEventSource
+    from flipjump import KeyEvent, ScriptedKeyEventSource
     source = ScriptedKeyEventSource([])
     core = _ReadingCore(before=lambda: source.events.append(KeyEvent(0, True, 0x41)))
     _binary(core).run(1, key_source=source)
     assert core.bits == KEY_A_DOWN
+
+
+# -- the engine's memory, through flipjump's public names: the devices are attached to it, and the harness's own view
+#    of it is the one a device is attached -------------------------------------------------------------------------
+
+def test_run_attaches_its_devices_to_the_engine_memory():
+    core = _ReadingCore()
+    _binary(core).run(1)
+    assert [type(device).__name__ for device in core.attached] == ["PcIO"]
+
+
+def test_the_harness_reads_and_writes_the_engine_memory_through_its_view():
+    native = pytest.importorskip("flipjump.native")
+    core = native.Memory(32)
+    core.add_segment(0, 8)
+    core.set_words(0, [5, 6, 7])
+    view = _binary(core).memory()
+    assert (view.memory_width, view.read_word(2)) == (32, 7)
+    view.write_word(1, 9)
+    assert core.get_word(1) == 9
+
+
+def test_the_lean_loader_reads_the_words_flipjump_reads(tmp_path):
+    """GameBinary's default loader decodes the .fjm itself (the game's words as a dict are several GB), so it is
+    held to flipjump's own reader here, on a small program at every .fjm version -- the relative-jump ones too"""
+    import flipjump as fj
+    source = tmp_path / "p.fj"
+    source.write_text("stl.startup\nstl.output 'A'\nhex.xor 4, a, b\nstl.loop\n"
+                      "a: hex.vec 4, 0x1234\nb: hex.vec 4, 0xf0\n")
+    for version in fj.FJMVersion:
+        fjm = tmp_path / ("%s.fjm" % version.name)
+        fj.assemble([source], fjm, memory_width=32, fjm_version=version, show_progress=False)
+        width, segments = P._lean_fjm(fjm)
+        lean = {start + i: word for start, _length, words in segments for i, word in enumerate(words)}
+        want = fj.read_fjm_memory(fjm)
+        assert width == 32 and lean and all(word == want[address] for address, word in lean.items()), version
+        assert all(address in lean for address, word in want.items() if word), version

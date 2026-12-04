@@ -36,8 +36,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import IOReadOnEOF                                               # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                # noqa: E402
 DOOR_VPS = [(461, 2015, 0x40000000), (845, 1631, 0xC0000000), (461, 863, 0x40000000)]
 CERT_VPS = [(664, 291, 0x18000000), (1272, -724, 0x40000000),
@@ -72,7 +71,7 @@ def render(runner, vp):
         core.set_words(start, vals)
     scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail,
                        n_things=len(runtime))
-    scr.attach_memory(NativeDeviceMemory(core, runner.width))
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     del core, scr
     return ops

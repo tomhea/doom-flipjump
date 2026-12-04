@@ -88,8 +88,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from flipjump import read_fjm_header                                     # noqa: E402
-from flipjump.utils.exceptions import FlipJumpReadFjmException           # noqa: E402
+from flipjump import FlipJumpException, read_fjm_header                  # noqa: E402
 
 import fjmsize                                                           # noqa: E402
 from profx.pool import block_pool, load_heat                             # noqa: E402
@@ -111,7 +110,7 @@ def read_segments(path):
     # table, so the struct walk this used to do read compressed bytes as segment records
     try:
         header = read_fjm_header(Path(path))
-    except FlipJumpReadFjmException as e:
+    except FlipJumpException as e:
         raise ValueError("%s: %s -- not an .fjm?" % (path, e)) from e
     return header.memory_width, [tuple(seg) for seg in header.segments]
 

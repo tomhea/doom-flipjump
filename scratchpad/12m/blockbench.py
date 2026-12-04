@@ -48,8 +48,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                    # noqa: E402
-from flipjump.interpreter.fjm_run import run as fjm_run                  # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                        # noqa: E402
 from doomfj.harness import W                                             # noqa: E402
 from doomfj.config import Config                                         # noqa: E402
 
@@ -91,7 +89,7 @@ class Capture(fj.IODevice):
         self.out = bytearray()
 
     def read_bit(self):
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
     def write_bit(self, b):
         self.bits.append(1 if b else 0)
@@ -144,7 +142,7 @@ def run(source):
         fj.assemble([consts.resolve(), (t / "s.fj").resolve()], out,
                     memory_width=W, show_progress=False)
         cap = Capture()
-        term = fjm_run(out, io_device=cap, show_progress=False, flat_max_words=1 << 27)
+        term = fj.run(out, io_device=cap, show_progress=False, print_termination=False, flat_max_words=1 << 27)
         return term.op_counter, term.termination_cause, bytes(cap.out)
 
 

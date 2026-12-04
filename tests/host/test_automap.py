@@ -11,7 +11,7 @@ import hashlib
 import random
 
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
+from flipjump import InMemoryScreen
 
 from doomfj import automap as A
 from doomfj.config import Config, map_cfg

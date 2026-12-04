@@ -6,8 +6,7 @@ parse of the same bytes, for exactly the commands these programs print: init_scr
 an EMPTY draw_collines (0x11, END_CMD) and present. Anything else is refused here too, so a program that prints more
 than the test expects cannot slip past the count.
 """
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
+from flipjump import InMemoryScreen, IOReadOnEOF
 
 from doomfj import screenwire as SW
 
@@ -79,7 +78,7 @@ class PalDev(InMemoryScreen):
         if done:
             self._cmd = bytearray()
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append((self.sent, tuple(tuple(c) for c in self.palette)))
         self.sent = 0

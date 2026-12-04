@@ -51,7 +51,7 @@ from common import W, label_dict  # noqa: E402
 from fjmimage import FjmImage  # noqa: E402
 from pool import KNOBS, _tokens, eval_key, load_heat, reconstruct  # noqa: E402
 
-from flipjump.assembler.inner_classes.table_pool import heat_key  # noqa: E402
+from flipjump import heat_key                                     # noqa: E402
 from doomfj import pool_report  # noqa: E402
 
 DEFAULT_HOT = PROFX / "hotwords_blocked27.json"

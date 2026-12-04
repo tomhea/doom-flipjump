@@ -33,7 +33,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj.config import Config
 from doomfj import keyboard as KB
@@ -103,7 +102,7 @@ def kb_fjm(tmp_path_factory) -> Path:
 
 def _run(fjm: Path, events) -> list:
     """run the program on a scripted key script; returns one "fblr" string per frame."""
-    io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
+    io = fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events]))
     fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     text = io.get_output(allow_incomplete_output=True).decode("ascii")
     return text.split("\n")[:FRAMES]
@@ -115,7 +114,7 @@ def _expected(events, binding=None, event_keys=None, latch=True) -> list:
     which held keys went DOWN during the frame's polls (`latch=False`: the pre-P9 poll, the control)."""
     binding = BINDING if binding is None else binding
     event_keys = EVENT_KEYS if event_keys is None else event_keys
-    pending = sorted((KeyEvent(*e) for e in events), key=lambda e: e.tic)
+    pending = sorted((fj.KeyEvent(*e) for e in events), key=lambda e: e.tic)
     held = {name: 0 for name in KEYS}
     ev = {name: 0 for name in EVENTS}
     pressed = {name: 0 for name in KEYS}

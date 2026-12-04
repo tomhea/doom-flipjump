@@ -18,7 +18,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 import flipjump as fj                                                     # noqa: E402
 from flipjump.utils.classes import RunStatistics                          # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 from doomfj.wireformat import encode_feed_mapunits            # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
@@ -30,7 +29,7 @@ args = ap.parse_args()
 
 out = ROOT / "scratchpad" / "fjmcache"
 fjm, dbg = out / "prof.fjm", out / "prof.dbg"
-labels = load_debugging_labels(dbg)
+labels = fj.load_debugging_labels(dbg)
 watch = set(int(x) for x in args.watch.split(",") if x)
 
 pat = re.compile(r"seg(\d+)T_xorby", )

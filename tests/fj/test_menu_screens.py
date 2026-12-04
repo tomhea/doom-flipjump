@@ -27,9 +27,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.interpreter.io_devices.pygame_window import PcIO
 
 from doomfj.config import Config
 from doomfj import screenwire as SW
@@ -154,13 +151,13 @@ def _program(menu_lines, scr0, frames):
     ]) + "\n"
 
 
-class _Recording(InMemoryScreen):
+class _Recording(fj.InMemoryScreen):
     def __init__(self, **kw):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(list(self.pixel_indices))
 
 
@@ -172,7 +169,7 @@ def _run(tmp, name, menu_lines, events, scr0=0, frames=FRAMES):
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out,
                 memory_width=W, show_progress=False)
     screen = _Recording()
-    io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events])))
+    io = fj.PcIO(screen, fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events])))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen.frames
 
@@ -185,7 +182,7 @@ def _colours():
 def _expected(events, scr0=0, frames=FRAMES, step=menu_step):
     """the oracle: the device's delivery (one event per poll tic), the rules, the picture"""
     colours = _colours()
-    pending = sorted((KeyEvent(*e) for e in events), key=lambda e: e.tic)
+    pending = sorted((fj.KeyEvent(*e) for e in events), key=lambda e: e.tic)
     mode, scr, sel, live = 1, scr0, SKILLS.index(BOOT_MENU_SKILL), int(scr0 in LEVEL_DONE_SCREENS)   # P10
     out, states, i = [], [], 0
     for f in range(frames):

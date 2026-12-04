@@ -3,7 +3,7 @@
     python scratchpad/gp/probe.py --selftest            # R9: controls C0..C4 (takes the binary lock)
     python scratchpad/gp/probe.py --demo                # read a walk, inject a viewpoint (blocked27)
 
-WHAT IT IS. The harness holds a `device_memory` view (NativeDeviceMemory: read_word/write_word) for
+WHAT IT IS. The harness holds a `device_memory` view (what a device is attached: read_word/write_word) for
 the whole run, and the frame loop calls back into Python on every input bit and every present. So a
 gate can READ any cell of the running program by LABEL, and WRITE one, at a known point of the frame
 -- with no change to the program at all. That is what makes gates state-exact (plan section 9) and
@@ -529,10 +529,21 @@ class Probe:
 # running the binary with the probe attached
 # ================================================================================================
 
+def _device_memory(core):
+    """the device memory `core` attaches to a device (read_word / write_word), for the harness itself"""
+    from flipjump import BrokenIO
+
+    class Keeps(BrokenIO):                           # a device that does no io: it only keeps what it is attached
+        def attach_memory(self, device_memory):
+            self.device_memory = device_memory
+
+    keeps = Keeps()
+    core.attach_device(keeps)
+    return keeps.device_memory
+
+
 def _devices():
-    from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO
-    from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-    from flipjump.utils.exceptions import IOReadOnEOF
+    from flipjump import InMemoryScreen, IOReadOnEOF, KeyboardIO
 
     class ProbeScreen(InMemoryScreen):
         """the stock headless screen + a snapshot of every presented frame + the present hook"""
@@ -542,8 +553,8 @@ def _devices():
             # `shown_palettes`, not `palettes`: that is the device's own (its 256 slots, reset by init_screen)
             self.frames, self.shown_palettes, self._probe = [], [], probe
 
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             self.frames.append(bytes(self.pixel_indices))
             self.shown_palettes.append(hashlib.sha1(bytes(b for rgb in self.palette for b in rgb))
                                  .hexdigest()[:12])
@@ -657,27 +668,23 @@ class GameBinary:
 
     def memory(self):
         """a device-memory view of the core, for reading the image outside a run"""
-        from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-        return NativeDeviceMemory(self.core, self.width)
+        return _device_memory(self.core)
 
     def run(self, frames: int, events=(), probe: Probe | None = None, pre_run=None, key_source=None) -> RunResult:
         """`key_source`: the keyboard's event source in place of `events`, for a caller that adds events to it while
         the binary runs (scripts/play.py)"""
-        from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
-        from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-        from flipjump.interpreter.io_devices.pygame_window import PcIO
+        from flipjump import PcIO, ScriptedKeyEventSource
         ProbeScreen, ProbeKeyboard, IOReadOnEOF = _devices()
         self.core.reset()
         screen = ProbeScreen(probe)
         source = key_source if key_source is not None else ScriptedKeyEventSource(list(events))
         kb = ProbeKeyboard(source, screen, frames, probe)
         io = PcIO(screen, kb)
-        # the probe's view of memory is the harness's own: the screen never reads program memory (flipjump
-        # io_devices/README.md), so it no longer keeps the view it is attached
-        dm = NativeDeviceMemory(self.core, self.width)
-        io.attach_memory(dm)
+        self.core.attach_device(io)
         if probe is not None:
-            probe.attach(dm, self.core)
+            # the probe's view of memory is the harness's own: the screen never reads program memory (flipjump
+            # io_devices/README.md), so it does not keep the view it is attached
+            probe.attach(self.memory(), self.core)
         if pre_run is not None:
             pre_run(probe)                       # e.g. the known-value check on the pristine image
         t = time.time()

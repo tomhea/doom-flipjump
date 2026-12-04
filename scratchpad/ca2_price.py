@@ -31,8 +31,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 from doomfj.config import Config                                          # noqa: E402
 from doomfj.fastrun import FjmRunner, _fjcore                             # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
@@ -68,7 +66,7 @@ def run(lines, want_name, want_nib, want_val):
              (ROOT / "src/fj/projection.fj").resolve(),
              src.resolve()]
     fj.assemble(files, out, memory_width=W, show_progress=False, debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
 
     def addr(n):
         return min(v for k, v in labels.items() if k == n or k.endswith(":" + n))
@@ -79,7 +77,7 @@ def run(lines, want_name, want_nib, want_val):
         core.add_segment(s, ln)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    cause, ops, err, _l, _p = core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    cause, ops, err, _l, _p = core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     got = sum((core.get_word(addr(want_name) // W + 2 * i + 1) >> VAL) << (4 * i)
               for i in range(want_nib))
     return ops, got == want_val, got, cause

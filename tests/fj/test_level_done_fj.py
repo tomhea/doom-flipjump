@@ -24,7 +24,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj import gamedata as gd
 from doomfj import statcode as SC
@@ -278,13 +277,13 @@ def _frame_text(swap=False, mapname="E1M1") -> tuple:
     return "\n".join(body) + "\n", want, cases, totals
 
 
-class _Recording(InMemoryScreen):
+class _Recording(fj.InMemoryScreen):
     def __init__(self, **kw):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(list(self.pixel_indices))
 
 

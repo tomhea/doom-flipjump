@@ -186,7 +186,7 @@ class Player:
         from doomfj.keyboard import frame_keys
         from doomfj.menu import menu_keys
         from doomfj.wall_renderer import STANDALONE_POLLS
-        from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent
+        from flipjump import KeyEvent
         from m2_std_gate import BINDING, CODE
         G = self.G
         mkeys = menu_keys(has_page(self.mapname))
@@ -244,8 +244,7 @@ class Player:
         from doomfj.keyboard import frame_keys
         from doomfj.menu import menu_keys
         from doomfj.wall_renderer import STANDALONE_POLLS
-        from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent
-        from flipjump.utils.exceptions import IOReadOnEOF
+        from flipjump import IOReadOnEOF, KeyEvent
         from m2_std_gate import BINDING, CODE
         mkeys = menu_keys(has_page(self.mapname))
         if decide is None:
@@ -359,7 +358,7 @@ class Player:
         p.on_frame_start(start)
         p.on_present(present)
         import probe as _probe
-        from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
+        from flipjump import ScriptedKeyEventSource
         base_dev = _probe._devices
         live["src"] = ScriptedKeyEventSource(events)      # `start` adds each frame's events to it as the binary runs
 
@@ -371,8 +370,8 @@ class Player:
                     super().__init__(*a, **kw)
                     live["screen"] = self
 
-                def _present(self):                    # keep only the newest frame: a level is thousands
-                    super()._present()
+                def present(self):                    # keep only the newest frame: a level is thousands
+                    super().present()
                     if len(self.frames) > 2:
                         self.frames[0] = None
                         self.shown_palettes[0] = None

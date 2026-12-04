@@ -57,8 +57,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (KEY_USE, encode_bindings, encode_feed,     # noqa: E402
                                encode_things, encode_visibility, keys_dict, keys_byte)
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import IOReadOnEOF                                               # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                # noqa: E402
 
 VAL_SHIFT = W.bit_length()      # a hex nibble's value is its ODD word, shifted (see m2_r3_gate)
@@ -159,7 +158,7 @@ def main():
             core.set_words(w, [v])
         scr = StreamScreen(stdin=encode_feed(state.x, state.y, state.angle, keys) + blob_tail,
                            n_things=len(runtime))
-        scr.attach_memory(NativeDeviceMemory(core, runner.width))
+        core.attach_device(scr)
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         px = bytes(scr.pixel_indices)
         out_state = scr.state           # the echoed (x, y, angle)

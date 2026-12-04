@@ -75,8 +75,7 @@ from doomfj.harness import W                                              # noqa
 from doomfj.reference_model import spawn_state                            # noqa: E402
 from doomfj.wad import WadFile                                            # noqa: E402
 import flipjump                                                           # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                          # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -189,7 +188,7 @@ PRISTINE = fresh()
 
 def run(core, f):
     scr = StreamScreen(stdin=f, n_things=len(RT))
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops, bytes(scr.pixel_indices)
 

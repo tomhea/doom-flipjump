@@ -56,13 +56,12 @@ import struct
 import sys
 from pathlib import Path
 
-from flipjump import FJ_MAGIC, FJMVersion, read_fjm_header
+from flipjump import FJ_MAGIC, FJMVersion, FlipJumpException, read_fjm_header
 from flipjump.fjm.fjm_consts import (LZMA_DECOMPRESSION_FILTERS,
                                      LZMA_FORMAT, HEADER_BASE_FORMAT, HEADER_BASE_SIZE,
                                      HEADER_EXTENSION_SIZE, SEGMENT_FIELDS, pack_segments, segment_field_size,
                                      unpack_segments)
 from flipjump.fjm.fjm_reader import read_fjm_raw
-from flipjump.utils.exceptions import FlipJumpReadFjmException
 
 
 def ceiling_words(memory_width):
@@ -113,7 +112,7 @@ def read_fjm_size(path):
                          % (path, "none" if magic is None else "0x%x" % magic, FJ_MAGIC))
     try:
         header, payload = read_fjm_raw(path)              # every version: v4's table is compressed too
-    except FlipJumpReadFjmException as e:
+    except FlipJumpException as e:
         raise ValueError("%s: %s" % (path, e)) from e
     memory_width = header.memory_width
     word_bytes = memory_width // 8
@@ -199,13 +198,12 @@ def selftest():
         tmp = Path(td)
 
         # C1  round-trip a REAL assembled program: the reported data words must equal the truth
-        #     that the fjm's own Reader recovers.
-        from flipjump.fjm.fjm_reader import Reader
+        #     that flipjump's own header reader recovers.
         f32 = _assemble_tiny(tmp, 32)
         got = read_fjm_size(f32)
-        truth = Reader(f32)
+        truth = read_fjm_header(f32)
         check("C1 real w=32 build parses (magic, width, segments)",
-              got.memory_width == 32 and got.segment_num == truth.segment_num,
+              got.memory_width == 32 and got.segment_num == len(truth.segments),
               "w=%d segs=%d" % (got.memory_width, got.segment_num))
         check("C1 data words > 0 (not vacuous)", got.data_words > 0,
               "%s words" % format(got.data_words, ","))

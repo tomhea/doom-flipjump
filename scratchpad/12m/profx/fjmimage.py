@@ -13,9 +13,8 @@ import bisect
 from pathlib import Path
 
 import numpy as np
-from flipjump import FJMVersion
+from flipjump import FJMVersion, FlipJumpException
 from flipjump.fjm.fjm_reader import read_fjm_raw
-from flipjump.utils.exceptions import FlipJumpReadFjmException
 
 
 class FjmImage:
@@ -23,7 +22,7 @@ class FjmImage:
         if path is not None:
             try:
                 header, raw = read_fjm_raw(Path(path))
-            except FlipJumpReadFjmException as e:
+            except FlipJumpException as e:
                 raise ValueError("%s is not a readable .fjm: %s" % (path, e)) from e
             w, version, segments = header.memory_width, header.version, list(header.segments)
             data = np.frombuffer(raw, dtype={32: "<u4", 64: "<u8"}[w])

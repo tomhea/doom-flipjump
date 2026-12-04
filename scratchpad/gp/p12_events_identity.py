@@ -9,7 +9,7 @@ import sys
 
 sys.path[:0] = ["scratchpad", "scratchpad/12m", "scratchpad/gp", "src"]
 import m2_std_gate as gate  # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent  # noqa: E402
+from flipjump import KeyEvent                                    # noqa: E402
 
 
 def main():

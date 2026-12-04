@@ -9,8 +9,7 @@ its subclass hook `_extension_command`, and an optional stdin feed.
 
 There is no second decoder here any more: every picture a test or gate reads went through the real device.
 """
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
+from flipjump import InMemoryScreen, IOReadOnEOF
 
 # the state block and the bindings are decoded through the wire's SSOT -- the device must not open-code a byte order
 # the emitter could change under it

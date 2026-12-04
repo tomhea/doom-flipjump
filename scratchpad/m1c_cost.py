@@ -27,8 +27,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 
 from doomfj.fastrun import FjmRunner, _fjcore                             # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
@@ -44,14 +42,14 @@ def build(body_lines, tail_lines, n_arr):
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
     fj.assemble([src.resolve()], out, memory_width=W, show_progress=False, debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
     r = FjmRunner(out, flat_max_words=1 << 24)
     core = _fjcore.Memory(r.width, flat_max_words=r.flat_max_words)
     for s, n in r._segments:
         core.add_segment(s, n)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    _c, ops, _e, _l, _p = core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    _c, ops, _e, _l, _p = core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     base = min(v for k, v in labels.items() if k == "arr" or k.endswith(":arr")) // W
     vals = [core.get_word(base + 2 * i + 1) >> VAL_SHIFT for i in range(n_arr)]
     return ops, vals

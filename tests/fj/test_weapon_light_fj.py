@@ -16,8 +16,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
 
 from doomfj import hud, hudcode
 from doomfj import powercode as PC
@@ -56,9 +54,9 @@ def _setup():
     return _CACHE
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     def read_bit(self):
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def _view_column(f, x):
@@ -106,8 +104,8 @@ def _fj_frames(tmp_path, name, mut=None):
     frames = []
 
     class Rec(_Screen):
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             frames.append(bytes(self.pixel_indices))
     fj.run(out, io_device=Rec(), show_progress=False, print_termination=False)
     return frames

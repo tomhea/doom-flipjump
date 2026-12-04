@@ -28,8 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                      # noqa: E402
-from flipjump.interpreter.fjm_run import run as fjm_run                    # noqa: E402
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen, default_palette  # noqa: E402
+from flipjump.interpreter.io_devices.ScreenIO import default_palette                  # noqa: E402
 from doomfj.config import Config                                           # noqa: E402
 
 W = 32
@@ -43,8 +42,8 @@ def build_and_run(body):
         src.write_text(body, encoding="utf-8")
         out = t / "o.fjm"
         fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
-        screen = InMemoryScreen()
-        fjm_run(out, io_device=screen, show_progress=False)
+        screen = fj.InMemoryScreen()
+        fj.run(out, io_device=screen, show_progress=False, print_termination=False)
         return screen
 
 

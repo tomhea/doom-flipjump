@@ -43,7 +43,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 import flipjump as fj                                                     # noqa: E402
 from flipjump.utils.classes import RunStatistics                          # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 from doomfj.config import Config                                          # noqa: E402
 from doomfj.fixedpoint import _signed                                     # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
@@ -128,7 +127,7 @@ if args.m14:
     else:
         print(f"!! {ref.name} absent -- cannot confirm this is the swept binary", flush=True)
 
-labels = load_debugging_labels(dbg)            # {label_name: address}
+labels = fj.load_debugging_labels(dbg)            # {label_name: address}
 addrs = sorted(set(labels.values()))
 by_addr: dict = {}
 for name, a in labels.items():                 # keep one representative name per address

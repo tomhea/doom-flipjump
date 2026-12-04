@@ -25,14 +25,10 @@ import sys
 import time
 from pathlib import Path
 
+from flipjump import InMemoryScreen, IOReadOnEOF, KeyboardIO, KeyEvent, PcIO, ScriptedKeyEventSource
+from flipjump import native as _fjcore
 from flipjump.fjm import fjm_reader
 from flipjump.fjm.fjm_reader import GarbageHandling
-from flipjump import native as _fjcore
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-from flipjump.interpreter.io_devices.pygame_window import PcIO
-from flipjump.utils.exceptions import IOReadOnEOF
 
 # pinned to match the Windows-side harness exactly (src/doomfj/wall_renderer.py STANDALONE_POLLS,
 # scratchpad/m2_std_gate.py MENU_FRAMES / MENU_EXIT / CODE). M7 P1.5: the menu is left with esc --
@@ -51,8 +47,8 @@ class Recording(InMemoryScreen):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
 
 
@@ -149,7 +145,7 @@ def main():
     screen = Recording()
     kb = Stopper(ScriptedKeyEventSource(events), screen, n)
     io = PcIO(screen, kb)
-    io.attach_memory(NativeDeviceMemory(core, mem.memory_width))
+    core.attach_device(io)
 
     t1 = time.time()
     res = core.run(io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)

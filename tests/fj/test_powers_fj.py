@@ -27,8 +27,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
 
 from doomfj import gamedata as gd
 from doomfj import hud, hudcode
@@ -453,9 +451,9 @@ SHADOW_MUTANTS = {
 }
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     def read_bit(self):
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def _view_column(f, x):
@@ -501,8 +499,8 @@ def _shadow_run(tmp_path, name, mut=None):
     frames = []
 
     class Rec(_Screen):
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             frames.append(list(self.pixel_indices))
     fj.run(out, io_device=Rec(), show_progress=False, print_termination=False)
     # the oracle: the view, then GameScreen.frame's own psprite composition (with the tables its __init__ makes)

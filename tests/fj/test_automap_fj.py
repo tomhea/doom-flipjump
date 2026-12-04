@@ -26,9 +26,6 @@ import random
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.interpreter.io_devices.pygame_window import PcIO
 
 from doomfj import automap as A
 from doomfj.keyboard import KC_DOWN, KC_UP                                    # noqa: E402
@@ -75,13 +72,13 @@ def e1m1_pages():
     return p
 
 
-class _Recording(InMemoryScreen):
+class _Recording(fj.InMemoryScreen):
     def __init__(self, **kw):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(list(self.pixel_indices))
 
 
@@ -95,7 +92,7 @@ def _assemble_run(tmp, name, text, events=(), extra=()):
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out,
                 memory_width=W, show_progress=False)
     screen = _Recording()
-    io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events])))
+    io = fj.PcIO(screen, fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events])))
     stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen.frames, stats.op_counter
 

@@ -13,10 +13,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import (KeyboardIO, KeyEvent,
-                                                        ScriptedKeyEventSource)
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.interpreter.io_devices.pygame_window import PcIO
 
 from doomfj.config import Config
 from doomfj import screenwire as SW
@@ -72,8 +68,8 @@ def _run(tmp, mode_init):
     consts = CFG.emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
                 out, memory_width=W, show_progress=False)
-    screen = InMemoryScreen()
-    io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(0, True, 0x77)])))
+    screen = fj.InMemoryScreen()
+    io = fj.PcIO(screen, fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(0, True, 0x77)])))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen
 

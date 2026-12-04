@@ -50,8 +50,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 
 from doomfj.fastrun import FjmRunner, _fjcore                             # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
@@ -85,7 +83,7 @@ def observe(body_lines, tail_lines, array_label="arr", ncells=None):
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
     fj.assemble([src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
     cands = [k for k in labels if k == array_label or k.endswith(":" + array_label)
              or k.split(".")[-1] == array_label]
     if not cands:                                    # label naming differs by flipjump version
@@ -115,7 +113,7 @@ def observe(body_lines, tail_lines, array_label="arr", ncells=None):
     assert all(pristine.get_word(base_word + k) == before[k] for k in range(span)), \
         "the raw-word reader is not deterministic"
 
-    _c, ops, _e, _l, _p = live.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    _c, ops, _e, _l, _p = live.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     after = [live.get_word(base_word + k) for k in range(span)]
     delta = {k: (a ^ b) for k, (b, a) in enumerate(zip(before, after)) if a != b}
     return delta, ops

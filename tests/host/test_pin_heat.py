@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 import pytest
-from flipjump.assembler.inner_classes.table_pool import BlockPool, HotSite
+from flipjump.assembler.inner_classes.table_pool import BlockPool, PoolHotSite
 
 from doomfj import pool_report
 from doomfj.harness import W
@@ -62,7 +62,7 @@ def shipped():
 def heat(shipped):
     with gzip.open(ROOT / shipped["heat"], "rt", encoding="utf-8") as fh:
         doc = json.load(fh)
-    return {g: [HotSite(*s) for s in sites] for g, sites in doc["groups"].items()}
+    return {g: [PoolHotSite(*s) for s in sites] for g, sites in doc["groups"].items()}
 
 
 def _pool(k, heat):

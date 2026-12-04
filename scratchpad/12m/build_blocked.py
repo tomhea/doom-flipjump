@@ -45,7 +45,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from flipjump.assembler.inner_classes.table_pool import HotSite                      # noqa: E402
+from flipjump.assembler.inner_classes.table_pool import PoolHotSite                      # noqa: E402
 from doomfj import pool_report                                          # noqa: E402
 from doomfj.build import Assembly, build_wall_renderer                  # noqa: E402
 from doomfj.config import Config                                        # noqa: E402
@@ -162,7 +162,7 @@ def load_heat(path):
     raw = Path(path).read_bytes()
     if str(path).endswith(".gz"):
         raw = gzip.decompress(raw)      # the sha printed is the LIST's, in either form
-    heat = {g: [HotSite(*site) for site in sites] for g, sites in json.loads(raw)["groups"].items()}
+    heat = {g: [PoolHotSite(*site) for site in sites] for g, sites in json.loads(raw)["groups"].items()}
     return heat, raw
 
 

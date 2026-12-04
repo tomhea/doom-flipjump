@@ -7,7 +7,7 @@ NOT COVERED here: `ungrouped` above 0 (a table dispatched through no word the po
 heat-list group; XOR has neither.
 """
 import flipjump as fj
-from flipjump.assembler.inner_classes.table_pool import BlockPool, HotSite
+from flipjump.assembler.inner_classes.table_pool import BlockPool, PoolHotSite
 
 from doomfj import pool_report
 
@@ -126,7 +126,7 @@ def _b0_sites(pool):
 def test_the_heat_report_counts_what_the_list_matched(tmp_path):
     plain_sites = _b0_sites(_assembled(tmp_path))
     listed = [plain_sites[5], plain_sites[0]]                 # the hottest first
-    heat = {B_GROUPS[0]: [HotSite(site.site, site.occurrence, 16) for site in listed]}
+    heat = {B_GROUPS[0]: [PoolHotSite(site.site, site.occurrence, 16) for site in listed]}
     pool = _assembled(tmp_path, heat=heat)
 
     assert list(pool_report.hot_groups(pool)) == [B_GROUPS[0]]
@@ -142,10 +142,10 @@ def test_the_heat_report_counts_what_the_list_matched(tmp_path):
 
 def test_the_heat_report_says_what_the_list_did_not_match(tmp_path):
     site = _b0_sites(_assembled(tmp_path))[5]
-    good = [HotSite(site.site, site.occurrence, 16)]
+    good = [PoolHotSite(site.site, site.occurrence, 16)]
     stale_group = pool_report.heat_report(_assembled(tmp_path, heat={B_GROUPS[0]: good, "no.such.group": good}))
     assert (stale_group["hot_groups"], stale_group["hot_groups_missing"]) == (1, 1)
     # a listed site whose table is 16 ops wide here, listed as 8
-    wrong_width = pool_report.heat_report(_assembled(tmp_path, heat={B_GROUPS[0]: [HotSite(site.site, 0, 8)]}))
+    wrong_width = pool_report.heat_report(_assembled(tmp_path, heat={B_GROUPS[0]: [PoolHotSite(site.site, 0, 8)]}))
     assert (wrong_width["hot_sites_listed"], wrong_width["hot_sites_matched"],
             wrong_width["hot_sites_width_changed"]) == (1, 0, 1)

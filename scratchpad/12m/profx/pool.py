@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from flipjump.assembler.inner_classes.table_pool import BlockPool, HotSite
+from flipjump.assembler.inner_classes.table_pool import BlockPool, PoolHotSite
 
 SRC = str(Path(__file__).resolve().parents[3] / "src")
 if SRC not in sys.path:
@@ -114,7 +114,7 @@ def load_heat(path):
     opener = gzip.open if str(path).endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8") as fh:
         doc = json.load(fh)
-    return {g: [HotSite(*site) for site in sites] for g, sites in doc["groups"].items()}
+    return {g: [PoolHotSite(*site) for site in sites] for g, sites in doc["groups"].items()}
 
 
 def block_pool(memory_width, k, heat=None):

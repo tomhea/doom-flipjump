@@ -33,7 +33,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import teleportcode as T
 from doomfj.combat import PLAYER_R
@@ -110,7 +109,7 @@ def _run(tmp, name, program, feed, consts=False):
     if consts:
         paths = [CFG.emit_fj_consts(tmp / "fj_consts.fj").resolve()] + paths
     fj.assemble(paths, out, memory_width=W, show_progress=False)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return [int(t, 16) for t in io.get_output(allow_incomplete_output=True).decode().split()]
 

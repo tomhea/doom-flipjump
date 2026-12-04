@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from flipjump.assembler.inner_classes.table_pool import TablePool, PoolHotSite
+from flipjump import TablePool, PoolHotSite
 
 SRC = str(Path(__file__).resolve().parents[3] / "src")
 if SRC not in sys.path:

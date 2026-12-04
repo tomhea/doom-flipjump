@@ -15,7 +15,6 @@ R9: the same program with the header's `pad` dropped and the bank pushed off a b
 from pathlib import Path
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import wall_renderer as wr
 from doomfj.config import Config
@@ -62,7 +61,7 @@ def _run(tmp, name, text):
     out = tmp / (name + ".fjm")
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()], out,
                 memory_width=W, show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     assert "loop" in str(term.termination_cause).lower(), term.termination_cause
     return list(io.get_output(allow_incomplete_output=True))

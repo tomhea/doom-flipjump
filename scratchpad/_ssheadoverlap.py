@@ -22,7 +22,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO               # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
 
 
@@ -48,7 +47,7 @@ def probe(idx, val, read_idx):
     out = tmp / "o.fjm"
     fj.assemble([src.resolve()], out,
                 memory_width=W, show_progress=False)
-    io = FixedIO(bytes([0xD0]))
+    io = fj.FixedIO(bytes([0xD0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output().decode().strip()
 

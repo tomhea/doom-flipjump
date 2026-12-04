@@ -56,7 +56,8 @@ import struct
 import sys
 from pathlib import Path
 
-from flipjump.fjm.fjm_consts import (FJ_MAGIC, FJMVersion, LZMA_DECOMPRESSION_FILTERS,
+from flipjump import FJ_MAGIC, FJMVersion, read_fjm_header
+from flipjump.fjm.fjm_consts import (LZMA_DECOMPRESSION_FILTERS,
                                      LZMA_FORMAT, HEADER_BASE_FORMAT, HEADER_BASE_SIZE,
                                      HEADER_EXTENSION_SIZE, SEGMENT_FIELDS, pack_segments, segment_field_size,
                                      unpack_segments)
@@ -268,7 +269,6 @@ def selftest():
         #     compresses the segment table: the same program must weigh the same as its version-3
         #     build, the segments must be the header's own (read_fjm_header), and the pre-v4 parse
         #     -- the records straight after the extension -- must get them WRONG.
-        from flipjump.fjm.fjm_reader import read_fjm_header
         f4 = _assemble_tiny(tmp, 32, FJMVersion.CompressedSegmentsVersion)
         g4 = read_fjm_size(f4)
         h4 = read_fjm_header(f4)

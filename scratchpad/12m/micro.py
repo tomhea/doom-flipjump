@@ -31,7 +31,6 @@ for q in (ROOT / "src", ROOT, ROOT / "scratchpad"):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                    # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO              # noqa: E402
 from doomfj.harness import W                                             # noqa: E402
 
 DEFAULT_FILES = []
@@ -118,7 +117,7 @@ def compare(variants, data=(), prelude="", printer=None, quiet=False, **kw):
                               *list(data)])
             out, _ = _assemble(text, tmp, "v", list(DEFAULT_FILES if kw.get("files") is None
                                                    else kw["files"]))
-            io = FixedIO(b"")
+            io = fj.FixedIO(b"")
             fj.run(out, io_device=io, show_progress=False, print_termination=False)
             digits = io.get_output(allow_incomplete_output=True).decode()
         rows.append((name, ex, sp, digits))

@@ -33,7 +33,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj.config import Config
@@ -245,7 +244,7 @@ def test_a_non_keyboard_input_stream_halts_at_bad(kb_fjm):
     keyboard -- a piped file, or the wrong --io mode -- and it must halt loudly rather than render
     from garbage. This is also what keeps `bad:` referenced in a build that has no wire, and what
     lets `build_wall_renderer`'s R0 gate keep halting the program with a junk byte."""
-    io = FixedIO(bytes([0x71, 0x0A]))                     # 'q' = 0x71: the first status hex is 0x1
+    io = fj.FixedIO(bytes([0x71, 0x0A]))                     # 'q' = 0x71: the first status hex is 0x1
     fj.run(kb_fjm, io_device=io, show_progress=False, print_termination=False)
     assert io.get_output(allow_incomplete_output=True) == b"!"
 

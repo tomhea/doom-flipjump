@@ -14,7 +14,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import aimcode as AC
 from doomfj import doors as D
@@ -117,7 +116,7 @@ def _rec_run(tmp_path, leaf):
     for k, before, after, sids, ledge in recs:
         feed += bytes([1, k]) + bytes(lc[0] for lc in ledge) + b"".join(bytes(lc[1]) for lc in ledge)
         feed += bytes(before) + bytes(sids) + bytes(after)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:AC.NCOLS]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]]
@@ -283,7 +282,7 @@ def _press_run(tmp_path, gun_mut=None, mel_mut=None, switch=False):
     feed = b""
     for sid, melee, ds, on in recs:
         feed += bytes([1, sid, melee, on]) + b"".join(bytes(ds[d]) for d in slots)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]
     want = []

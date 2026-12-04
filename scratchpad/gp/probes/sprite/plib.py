@@ -22,7 +22,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                       # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO                 # noqa: E402
 from doomfj.config import Config                                            # noqa: E402
 from doomfj.harness import W                                                # noqa: E402
 from doomfj.lut_generator import (generate_emit_dispatch_table_fj, generate_bands_walk_fj,   # noqa: E402
@@ -307,7 +306,7 @@ def assemble_run(text, name, extra_fj=(), tmp=None, want_output=True):
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC],
                  *[Path(e).resolve() for e in extra_fj], p.resolve()], out,
                 memory_width=W, show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     cause = str(term.termination_cause)
     # a run that did not end in the program's own `stl.loop` is not a price (a bad pointer ends

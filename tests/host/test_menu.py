@@ -8,7 +8,6 @@ fails here, in milliseconds, instead of after an 80-minute build.
 """
 import pytest
 from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IODeviceException
 
 from doomfj import screenwire as SW
 from doomfj.config import Config

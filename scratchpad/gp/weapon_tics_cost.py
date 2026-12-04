@@ -17,7 +17,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT), str(ROOT / "tests" / "fj")]
 
 import flipjump as fj                                                 # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO          # noqa: E402
 
 import test_weapon_fj as T                                           # noqa: E402
 from doomfj import world as WD                                       # noqa: E402
@@ -45,7 +44,7 @@ def run(script, tics, tmp):
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4]) for k in script) + bytes([0])
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:len(T.CELLS)]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:len(script)]]

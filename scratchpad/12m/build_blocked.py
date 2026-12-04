@@ -45,7 +45,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from flipjump.assembler.inner_classes.table_pool import PoolHotSite                      # noqa: E402
+from flipjump import PoolHotSite                                                         # noqa: E402
 from doomfj import pool_report                                          # noqa: E402
 from doomfj.build import Assembly, build_wall_renderer                  # noqa: E402
 from doomfj.config import Config                                        # noqa: E402
@@ -303,7 +303,7 @@ def main(argv=None, labels_out=None):
     a = ap.parse_args(argv)
     if a.pack_blocks:
         import inspect
-        from flipjump.assembler.preprocessor import TablePool as _BP
+        from flipjump import TablePool as _BP
         if "pack" not in inspect.signature(_BP.__init__).parameters:
             ap.error("--pack-blocks needs flipjump with TablePool(pack=) (the block-pack branch); this one is %s"
                      % inspect.getfile(_BP))

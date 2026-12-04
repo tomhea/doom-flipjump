@@ -13,7 +13,7 @@ import bisect
 from pathlib import Path
 
 import numpy as np
-from flipjump.fjm.fjm_consts import FJMVersion
+from flipjump import FJMVersion
 from flipjump.fjm.fjm_reader import read_fjm_raw
 from flipjump.utils.exceptions import FlipJumpReadFjmException
 

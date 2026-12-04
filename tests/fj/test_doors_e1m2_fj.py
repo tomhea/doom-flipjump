@@ -15,7 +15,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import doors as D
 from doomfj.combat import PLAYER_R
@@ -61,7 +60,7 @@ def _run(tmp, name, program, feed):
     out = tmp / (name + ".fjm")
     fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), src.resolve()],
                 out, memory_width=W, show_progress=False)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return [int(t, 16) for t in io.get_output(allow_incomplete_output=True).decode().split()]
 
@@ -288,7 +287,7 @@ def _contact_run(tmp_path, dp, doors, radius, pts, texts=None):
     out = tmp_path / "ct.fjm"
     fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), src.resolve()],
                 out, memory_width=W, show_progress=False)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode()
 

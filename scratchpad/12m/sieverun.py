@@ -22,7 +22,7 @@ if pyd:
 else:
     from doomfj.fastrun import _fjcore as pc
 from doomfj.fastrun import FjmRunner
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
+from flipjump import FixedIO
 from flipjump.utils.exceptions import IOReadOnEOF
 fjm = Path(os.environ["SIEVE_FJM"])
 n_in = os.environ.get("SIEVE_N", "300000")

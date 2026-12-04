@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                           # noqa: E402
-from flipjump.assembler.inner_classes.table_pool import TablePool                             # noqa: E402
 
 from doomfj import build as B                                                                # noqa: E402
 
@@ -50,8 +49,7 @@ def _driver(name):
 
 def _run(fjm: Path) -> bytes:
     from flipjump.interpreter import fjm_run
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fjm_run.run(fjm, io_device=io, show_progress=False)
     return io.get_output(allow_incomplete_output=True)
 
@@ -106,7 +104,7 @@ def test_the_census_goes_to_the_counts_cache(tmp_path, monkeypatch, capsys):
         blob = json.load(fh)
     # (3) what a plain pool's assembly of the program reports (the stl declares the tables a pool moves)
     mod = _driver("build_blocked_census")
-    plain = TablePool(mod.W, POOL_BASE)
+    plain = fj.TablePool(mod.W, POOL_BASE)
     src = tmp_path / "count.fj"
     src.write_text(XOR)
     fj.assemble([src], tmp_path / "count.fjm", memory_width=mod.W, show_progress=False, table_pool=plain)

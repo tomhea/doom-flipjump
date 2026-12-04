@@ -20,7 +20,6 @@ ROOT = Path(__file__).resolve().parents[1]
 for q in (ROOT / "tests", ROOT / "src", ROOT): sys.path.insert(0, str(q))
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from doomfj.config import Config
 from doomfj.harness import W
 from doomfj.lut_generator import generate_packed_lut_fj
@@ -85,7 +84,7 @@ def build(k):
     out = tmp / "t.fjm"
     fj.assemble([(ROOT / "src/fj/sim.fj").resolve(),
                  src.resolve()], out, memory_width=W, show_progress=False)
-    term = fj.run(out, io_device=FixedIO(bytes([0xD0])), show_progress=False,
+    term = fj.run(out, io_device=fj.FixedIO(bytes([0xD0])), show_progress=False,
                   print_termination=False)
     return term.op_counter
 

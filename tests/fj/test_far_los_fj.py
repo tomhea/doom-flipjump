@@ -24,7 +24,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import monstersight as MS
 from doomfj.combat import PLAYER_R
@@ -218,7 +217,7 @@ def _run(tmp, w, samples, name, mut=None):
     for kind, px, py, qx16, qy16, b, doors, lifts, sw in samples:
         feed += bytes([kind]) + struct.pack("<HHIIB", px & 0xFFFF, py & 0xFFFF, qx16 & M32, qy16 & M32, b)
         feed += _nib_bytes(doors, nd) + _nib_bytes(lifts, nl) + (_nib_bytes(sw, nf) if w.floor_wide else bytes([sw]))
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = io.get_output(allow_incomplete_output=True).decode().split("\n")
     return [int(g) for g in got[:len(samples)]], term.op_counter

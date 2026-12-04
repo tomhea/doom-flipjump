@@ -72,7 +72,7 @@ def test_cell_bits_is_overridable_because_the_defines_file_precedes_the_stl(tmp_
     """PTR_CELL_BITS is declared in runlib.fj and consumed in basic_pointers.fj, both stl files. A
     constant is substituted where it is USED, at parse time, so an override read after the stl
     arrives too late. This asserts the ordering that makes the override possible at all."""
-    from flipjump.utils.functions import get_stl_paths
+    from flipjump import get_stl_paths
 
     stl_names = [p.name for p in get_stl_paths()]
     assert stl_names.index("runlib.fj") < stl_names.index("basic_pointers.fj")

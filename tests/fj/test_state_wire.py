@@ -22,7 +22,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -79,7 +78,7 @@ def sim_fjm(tmp_path_factory):
 
 
 def _run(fjm: Path, feed: bytes) -> bytes:
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True)
 

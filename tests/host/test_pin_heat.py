@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 import pytest
-from flipjump.assembler.inner_classes.table_pool import TablePool, PoolHotSite
+from flipjump import TablePool, PoolHotSite
 
 from doomfj import pool_report
 from doomfj.harness import W

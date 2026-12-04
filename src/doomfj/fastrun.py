@@ -26,9 +26,10 @@ from pathlib import Path
 from typing import List, Optional, Tuple
 
 import flipjump as fj
+from flipjump import is_native_engine_active
 from flipjump.fjm import fjm_reader
 from flipjump.fjm.fjm_reader import GarbageHandling
-from flipjump.interpreter.fjm_run import IOReadOnEOF, is_native_engine_active
+from flipjump.interpreter.fjm_run import IOReadOnEOF
 from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
 
 from doomfj.config import RENDER_FLAT_MAX_WORDS   # R6: ONE flat limit, not twelve literals

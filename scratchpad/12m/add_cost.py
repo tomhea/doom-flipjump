@@ -22,8 +22,8 @@ CHECK = ((0x89ABCDEF, 0x12345678), (0xFFFFFFFF, 0x00000001))
 
 
 def fj(path: Path, *extra: str) -> tuple[int, str]:
-    code = ("import sys; sys.argv=['fj','-w','32']+sys.argv[1:]; "
-            "from flipjump.flipjump_cli import main; main()")
+    code = ("import sys, flipjump; "
+            "flipjump.assemble_run_according_to_cmd_line_args(cmd_line_args=['-w', '32'] + sys.argv[1:])")
     out = subprocess.run([sys.executable, "-c", code, str(path), *extra], capture_output=True, text=True,
                          check=True).stdout
     m = re.search(r"\(([\d,]+) ops executed\)", out)

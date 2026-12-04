@@ -29,7 +29,6 @@ import pytest
 from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 from flipjump.interpreter.io_devices.pygame_window import PcIO
-from flipjump.utils.exceptions import IODeviceException
 
 from doomfj import automap as A
 from doomfj.keyboard import KC_DOWN, KC_UP                                    # noqa: E402
@@ -190,7 +189,7 @@ def test_a_wrong_dot_is_caught(pages, tmp_path, what):
     want = [A.pixels(pages, vx, vy) for vx, vy in poses]
     try:
         frames, _ = _assemble_run(tmp_path, "mut", body)
-    except IODeviceException:          # a dot pushed off the screen: the device itself refuses the run
+    except fj.IODeviceException:          # a dot pushed off the screen: the device itself refuses the run
         return
     assert _first_bad(frames, want) is not None, "the mutant (%s) was not caught" % what
 
@@ -460,7 +459,7 @@ def test_e1m1_a_wrong_reciprocal_is_caught(e1m1_pages, tmp_path, what):
     want = [A.pixels(p, vx, vy) for vx, vy in _poses_e1m1(p)]
     try:
         frames, _ = _assemble_run(tmp_path, "mut1", body)
-    except IODeviceException:
+    except fj.IODeviceException:
         return
     assert _first_bad(frames, want) is not None, "the mutant (%s) was not caught" % what
 

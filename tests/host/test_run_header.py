@@ -1,8 +1,7 @@
 """The game binary carries how `fj --run` runs it: the pc window and flat memory (flipjump 1.6.0's
 `assemble(flat_memory=, io_mode=)`, written into the .fjm header's run flags / io mode). The play command is then just
 `fj --run build/<name>.fjm`."""
-from flipjump.fjm.fjm_consts import IO_MODE_PC, IO_MODE_STANDARD, RUN_FLAG_FLAT_MEMORY, FJMVersion
-from flipjump.fjm.fjm_reader import read_fjm_header
+from flipjump import IO_MODE_PC, IO_MODE_STANDARD, RUN_FLAG_FLAT_MEMORY, FJMVersion, read_fjm_header
 
 from doomfj import build, selfreset
 

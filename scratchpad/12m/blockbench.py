@@ -49,7 +49,6 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                    # noqa: E402
 from flipjump.interpreter.fjm_run import run as fjm_run                  # noqa: E402
-from flipjump.interpreter.io_devices.IODevice import IODevice            # noqa: E402
 from flipjump.utils.exceptions import IOReadOnEOF                        # noqa: E402
 from doomfj.harness import W                                             # noqa: E402
 from doomfj.config import Config                                         # noqa: E402
@@ -86,7 +85,7 @@ ns hexx {
 """
 
 
-class Capture(IODevice):
+class Capture(fj.IODevice):
     def __init__(self):
         self.bits = []
         self.out = bytearray()

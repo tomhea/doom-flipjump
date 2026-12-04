@@ -33,7 +33,6 @@ from types import SimpleNamespace
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import barrelcode as BC
 from doomfj import monstercode as MC
@@ -79,7 +78,7 @@ def _assemble(tmp: Path, name: str, prog: str, sim_mut=None, m1_mut=None, wide=T
 
 
 def _run(fjm: Path, feed: bytes) -> list:
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode(errors="replace").split("\n")
 

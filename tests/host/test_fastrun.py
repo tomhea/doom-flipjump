@@ -43,9 +43,7 @@ import pytest
 
 import flipjump as fj
 from flipjump.fjm import fjm_reader, fjm_writer
-from flipjump.fjm.fjm_consts import FJMVersion
 from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
 from flipjump.utils.exceptions import FlipJumpReadFjmException
 
@@ -124,7 +122,7 @@ def _write_fjm(path: Path, width: int, segments) -> Path:
 
     NormalVersion keeps the jump words literal -- the relative-jump versions rewrite them on the
     way out and back -- so the forged word list IS what fjm_reader.Reader hands back."""
-    writer = fjm_writer.Writer(Path(path), width, FJMVersion.NormalVersion)
+    writer = fjm_writer.Writer(Path(path), width, fj.FJMVersion.NormalVersion)
     for start, length, data in segments:
         data = list(data)
         writer.add_segment(start, length, writer.add_data(data), len(data))
@@ -160,14 +158,14 @@ def _multi_segment_fjm(tmp_path, width: int = 32):
 # --------------------------------------------------------------------------- driving them
 
 def _run(runner) -> tuple:
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     ops = runner.run(io)
     return ops, io.get_output()
 
 
 def _reference(path: Path, flat_max_words: int = TEST_FLAT_WORDS) -> tuple:
     """What `flipjump.run` -- the one-shot API FjmRunner replaces -- makes of the same file."""
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     stats = fj.run(path, io_device=io, show_progress=False, print_termination=False,
                    flat_max_words=flat_max_words)
     return stats.op_counter, io.get_output()
@@ -235,7 +233,7 @@ def test_reusing_a_dirty_core_changes_the_bytes_not_the_op_count(tmp_path):
 
     got = []
     for _ in range(2):                       # deliberately NOT restoring between the two
-        io = FixedIO(b"")
+        io = fj.FixedIO(b"")
         io.attach_memory(NativeDeviceMemory(core, runner.width))
         _cause, ops, _err, _last, _paused = core.run(
             io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)
@@ -255,7 +253,7 @@ def test_attach_memory_is_fresh_after_the_restore_on_every_run(tmp_path):
     path = _hello_fjm(tmp_path, self_modifying=True, name="selfmod")
     pristine_word = 2 * 32                   # what SELF_MOD_OUT_WORD holds before the program runs
 
-    class _Spy(FixedIO):
+    class _Spy(fj.FixedIO):
         def __init__(self):
             super().__init__(b"")
             self.attached = []

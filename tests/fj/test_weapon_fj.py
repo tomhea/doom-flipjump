@@ -22,7 +22,6 @@ import struct
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj import hud, hudcode
@@ -160,7 +159,7 @@ def _run(tmp_path, name, mut=None, saw=True, tics=None, world_fn=None, script=No
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4 | int(k["w5"]) << 5]) for k in script) + bytes([0])
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [_parse_row(line)                          # P10: a garbled row (a broken program) parses to None
            for line in io.get_output(allow_incomplete_output=True).decode("latin-1").split("\n")[:len(script)]]
@@ -511,7 +510,7 @@ def _hurt_run(tmp_path, name, kind, mut=None):
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4 | int(k["w5"]) << 5, p, d]) for k, p, d in script) + bytes([0])
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:len(HURT_CELLS)]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:HURT_TICS]]

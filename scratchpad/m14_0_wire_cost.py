@@ -31,7 +31,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from doomfj.harness import W
 from doomfj.lut_generator import generate_emit_dispatch_table_fj
 
@@ -73,7 +72,7 @@ def run_one(tmp: Path, name: str, body, data, stdin: bytes, expect_out: bytes):
     src.write_text(prog, encoding="utf-8")
     out = tmp / (name + ".fjm")
     fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
-    io = FixedIO(stdin)
+    io = fj.FixedIO(stdin)
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = io.get_output(allow_incomplete_output=True)
     return term.op_counter, len(io.remaining_input), got

@@ -8,7 +8,6 @@ map and no tables — which is the whole reason M3 is cheap.
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj.config import Config

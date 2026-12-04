@@ -26,7 +26,6 @@ import re
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj import hud, hudcode
@@ -193,7 +192,7 @@ def _run_fj(tmp_path, name, script, windows, saw, mut=None):
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4 | int(k["w5"]) << 5] + win) for k, win in zip(script, windows)) + bytes([0])
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     rows = []
     for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]:

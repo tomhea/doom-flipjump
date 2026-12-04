@@ -10,7 +10,8 @@ follows the pool's fields.
 `place_deferred` does once the expansion is done). That is how the tools re-derive a build's layout from its
 counts cache.
 """
-from flipjump.assembler.inner_classes.table_pool import KEPT_NO_JUMP_WORD, heat_key
+from flipjump import PoolReason
+from flipjump.assembler.inner_classes.table_pool import heat_key
 
 
 # ---- the census ----
@@ -97,7 +98,7 @@ def stats(pool):
             "in_blocks": in_blocks,
             "overflowed": moved - in_blocks,
             "declined": sum(1 for site in pool.table_sites if not site.address and site.group in placed),
-            "ungrouped": pool.kept_inline.get(KEPT_NO_JUMP_WORD, 0)}
+            "ungrouped": pool.kept_inline.get(PoolReason.NO_JUMP_WORD, 0)}
 
 
 # ---- the heat list ----

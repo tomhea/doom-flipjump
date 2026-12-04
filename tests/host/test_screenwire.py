@@ -9,7 +9,7 @@ import random
 
 import pytest
 from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IODeviceException
+from flipjump import IODeviceException
 
 from doomfj import screenwire as SW
 

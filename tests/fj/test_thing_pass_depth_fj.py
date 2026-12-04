@@ -43,7 +43,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import monstercode as MC
 from doomfj.config import Config
@@ -220,7 +219,7 @@ def _run(tmp, name, mut=None, rk0=0):
         feed += bytes([1]) + struct.pack("<II", px16, py16) + bytes([stop])
         for x, y in pos:
             feed += struct.pack("<II", (x << 16) & M32, (y << 16) & M32)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = []
     for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]:

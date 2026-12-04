@@ -21,7 +21,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj import movers as MV
@@ -78,7 +77,7 @@ def _run(tmp, name, program, feed, sim=False):
         extra = [Config().emit_fj_consts(tmp / "fj_consts.fj").resolve()]
     fj.assemble([*extra, *([(FJ / "sim.fj").resolve()] if sim else []),
                  src.resolve()], out, memory_width=W, show_progress=False)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return [int(t, 16) for t in io.get_output(allow_incomplete_output=True).decode().split()]
 
@@ -591,7 +590,7 @@ class Line:
             feed += bytes([0xD0]) + struct.pack("<IIIIII", (nx << 16) & M32, (ny << 16) & M32, (20 << 16) & M32,
                                                 sf & M32, sc & M32, z & M32) + bytes(st)
             want.append(res)
-        io = FixedIO(feed + bytes([0]))
+        io = fj.FixedIO(feed + bytes([0]))
         fj.run(out, io_device=io, show_progress=False, print_termination=False)
         lines = io.get_output(allow_incomplete_output=True).decode().split("\n")
         got = []

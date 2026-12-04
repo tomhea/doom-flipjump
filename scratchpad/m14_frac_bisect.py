@@ -25,7 +25,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -96,7 +95,7 @@ def run_wall_x_range(tmp: Path):
     out = tmp / "wxr.fjm"
     fj.assemble([PROJ.resolve(), src.resolve()], out, memory_width=W,
                 show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True), want
 
@@ -123,7 +122,7 @@ def run_wall_setup(tmp: Path):
     out = tmp / "wsetup.fjm"
     fj.assemble([PROJ.resolve(), src.resolve()], out, memory_width=W,
                 show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True), want
 
@@ -192,7 +191,7 @@ def run_e1m1_segs(tmp: Path):
     out = tmp / "e1seg.fjm"
     fj.assemble([PROJ.resolve(), src.resolve()], out, memory_width=W,
                 show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     gl = io.get_output(allow_incomplete_output=True).decode().split("\n")
     wl = want.decode().split("\n")
@@ -286,7 +285,7 @@ def run_head_to_kernel(tmp: Path):
     print("\nEMITTER HEAD -> wall_x_range, seg 424, via the real wire:")
     ok = True
     for tag, frac in (("integer", 0), ("+1/2 unit", 0x8000)):
-        io = FixedIO(encode_feed((-416 * U) + frac, 256 * U, 0, 0))
+        io = fj.FixedIO(encode_feed((-416 * U) + frac, 256 * U, 0, 0))
         fj.run(out, io_device=io, show_progress=False, print_termination=False)
         # skip the 13-byte state echo the wire emits before the prints
         o = io.get_output(allow_incomplete_output=True)[13:].decode("ascii").split("\n")

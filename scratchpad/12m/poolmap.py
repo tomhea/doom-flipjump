@@ -88,7 +88,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from flipjump.fjm.fjm_reader import read_fjm_header                      # noqa: E402
+from flipjump import read_fjm_header                                     # noqa: E402
 from flipjump.utils.exceptions import FlipJumpReadFjmException           # noqa: E402
 
 import fjmsize                                                           # noqa: E402

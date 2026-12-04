@@ -4,7 +4,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 for q in (ROOT/"tests", ROOT/"src", ROOT): sys.path.insert(0, str(q))
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from doomfj.collision import generate_point_location_fj, point_location_decls
 from doomfj.config import Config
 from doomfj.harness import W
@@ -36,7 +35,7 @@ fj.assemble([src.resolve()], out,
             memory_width=W, show_progress=False)
 print("assembled", f"{out.stat().st_size:,}")
 def run(x, y):
-    io = FixedIO(bytes([0xD0]) + struct.pack("<hh", x, y))
+    io = fj.FixedIO(bytes([0xD0]) + struct.pack("<hh", x, y))
     t = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return int(io.get_output(allow_incomplete_output=True).decode().split("\n")[0], 16), t.op_counter
 rng = random.Random(14)

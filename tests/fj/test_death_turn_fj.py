@@ -129,8 +129,7 @@ def _run(tmp_path, name, w, cases, leaf):
     fj.assemble([consts.resolve(), (FJ / "projection.fj").resolve(),
                  (FJ / "frame_render.fj").resolve(), (FJ / "sim.fj").resolve(), p.resolve()], out,
                 memory_width=W, show_progress=False)
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     lines = io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")
     return [[(int(t[:8], 16), int(t[8:], 16)) for t in ln.split()] for ln in lines[:len(cases)]]

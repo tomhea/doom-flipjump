@@ -129,8 +129,7 @@ def main():
     out = tmp / "pj1.fjm"
     fj.assemble([(ROOT / "src/fj/projection.fj").resolve(), p.resolve()],
                 out, memory_width=W, warning_as_errors=True, show_progress=False)
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     raw = io.get_output().decode("ascii", "replace")
     got = "".join(c for c in raw if c in "01")

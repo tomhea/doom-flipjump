@@ -32,7 +32,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "src"))
 
 import deg_gate_driver as driver                                        # noqa: E402
-from flipjump.assembler.inner_classes.table_pool import TablePool                     # noqa: E402
+from flipjump import TablePool                                                        # noqa: E402
 from doomfj.config import Config                                        # noqa: E402
 from doomfj.harness import W                                            # noqa: E402
 from doomfj import pool_report   # noqa: E402

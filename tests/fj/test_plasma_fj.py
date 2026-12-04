@@ -30,7 +30,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj import gamedata as gd
@@ -745,7 +744,7 @@ def _crun(tmp_path, name, mut=None):
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | sum(int(k[c]) << (i + 1) for i, c in enumerate(C_KEYS))])
                     for k in script) + bytes([0])
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = []
     for line in io.get_output(allow_incomplete_output=True).decode("latin-1").split("\n")[:len(script)]:
@@ -1074,7 +1073,7 @@ def _fbuild(tmp_path, name, fire: bool, tics: int):
     out = tmp_path / ("%s.fjm" % name)
     fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), p.resolve()], out,
                 memory_width=W, show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return stats.op_counter, io.get_output(allow_incomplete_output=True).decode("latin-1")
 

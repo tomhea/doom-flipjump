@@ -26,7 +26,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.config import Config, map_cfg
 from doomfj.harness import W
@@ -93,7 +92,7 @@ def run(tmp_path, name, src, budget, tsv_nibbles) -> bytes:
     p.write_text(program(src, budget, tsv_nibbles), encoding="utf-8")
     out = tmp_path / ("%s.fjm" % name)
     fj.assemble([p.resolve()], out, memory_width=W, warning_as_errors=True, show_progress=False)
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     assert term.termination_cause == fj.TerminationCause.Looping, term.termination_cause
     return io.get_output(allow_incomplete_output=True)

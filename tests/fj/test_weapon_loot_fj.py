@@ -25,7 +25,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj import hud, hudcode
@@ -155,7 +154,7 @@ def _run_prog(tmp_path, name, text, feed, ncells, nrows):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return [[int(v, 16) for v in line.split(",")[:ncells] if v]
             for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:nrows]]
@@ -301,7 +300,7 @@ def _punch_run(tmp_path, name, mut=False):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
-    io = FixedIO(feed)
+    io = fj.FixedIO(feed)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",") if v]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:PUNCH_TICS]]

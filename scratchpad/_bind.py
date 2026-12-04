@@ -13,7 +13,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 for q in (ROOT/"tests", ROOT/"src", ROOT): sys.path.insert(0, str(q))
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from doomfj.collision import generate_point_location_fj, point_location_decls
 from doomfj.config import Config
 from doomfj.harness import W
@@ -86,7 +85,7 @@ for i, t in enumerate(things):
 
 
 def run(thss_vals, tag):
-    io_ = FixedIO(bytes([0xD0]) + b"".join(struct.pack("<Q", v) for v in thss_vals))
+    io_ = fj.FixedIO(bytes([0xD0]) + b"".join(struct.pack("<Q", v) for v in thss_vals))
     term = fj.run(out, io_device=io_, show_progress=False, print_termination=False)
     got = {}
     for line in io_.get_output(allow_incomplete_output=True).decode().splitlines():

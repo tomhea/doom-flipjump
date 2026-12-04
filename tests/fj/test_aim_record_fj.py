@@ -30,7 +30,6 @@ import struct
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import aimcode as AC
 from doomfj.config import GAME_CFG
@@ -223,7 +222,7 @@ def _run(tmp_path, name, mut=None, barrels=False, wide=False):
         feed += bytes(lc[0] for lc in ledge) + b"".join(bytes(lc[1]) for lc in ledge)
         feed += bytes(drawn) + (b"".join(struct.pack("<H", s) for s in sids) if wide else bytes(sids))
         feed += b"".join(struct.pack("<H", t) for t in tzs)
-    io = FixedIO(feed + bytes([0]))
+    io = fj.FixedIO(feed + bytes([0]))
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:AC.NCOLS]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]]

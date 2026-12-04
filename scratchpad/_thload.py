@@ -4,7 +4,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 for q in (ROOT/"tests", ROOT/"src", ROOT): sys.path.insert(0, str(q))
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from doomfj.config import Config
 from doomfj.harness import W
 from doomfj.lut_generator import generate_packed_lut_fj
@@ -83,7 +82,7 @@ bad = 0
 for row_i in list(range(0, len(rows), 17))[:14]:
     t_i = idx[row_i]; t = things[t_i]
     ss = rm.point_in_subsector(cmap, t.x, t.y)
-    io = FixedIO(bytes([0xD0]) + struct.pack("<HH", row_i, ss) + b"\0"*8)
+    io = fj.FixedIO(bytes([0xD0]) + struct.pack("<HH", row_i, ss) + b"\0"*8)
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     g = io.get_output(allow_incomplete_output=True).decode().split("\n")
     a = rm.sprite_art(art, t.type, cache); tsec = _thing_sector(rm, cmap, lds, sds, secs, t)

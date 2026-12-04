@@ -44,8 +44,6 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                   # noqa: E402
 from flipjump import FixedIO                                            # noqa: E402
-from flipjump.assembler.inner_classes.table_pool import TablePool                     # noqa: E402
-from flipjump.utils.exceptions import FlipJumpException                 # noqa: E402
 from doomfj import pool_report                                          # noqa: E402
 from doomfj.harness import W                                            # noqa: E402
 
@@ -229,7 +227,7 @@ def build_and_run(source, tmp, name, pool):
     io = FixedIO(b"")
     try:
         stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
-    except FlipJumpException as e:
+    except fj.FlipJumpException as e:
         return None, 0, type(e).__name__
     return io.get_output(allow_incomplete_output=True), stats.op_counter, str(stats.termination_cause)
 
@@ -278,30 +276,30 @@ def cheap_selftest(driver, table_pool, *, body_ran=None, extra=None):
     # every label of the program, each to the next: a pool told to leave all of them unpinned moves its tables and
     # pins nothing (the labels: what flipjump's assemble returns)
     every_cell = sorted(fj.assemble([src], tmp / "labels.fjm", memory_width=W, show_progress=False))
-    relocated = TablePool(W, POOL_BASE, pin_all_but=every_cell)          # tables move; every cell stays unpinned
+    relocated = fj.TablePool(W, POOL_BASE, pin_all_but=every_cell)          # tables move; every cell stays unpinned
     out, ops, cause = build_and_run(src, tmp, "relocated", relocated)
     check(out == inline and _allocated(relocated) > 0 and not relocated.pinned,
           "relocation alone leaves the output alone",
           "%d tables, %d pinned, %d -> %d ops" % (_allocated(relocated), len(relocated.pinned), inline_ops, ops))
 
-    counting = TablePool(W, POOL_BASE)
+    counting = fj.TablePool(W, POOL_BASE)
     fj.assemble([src], tmp / "counting.fjm", memory_width=W, show_progress=False, table_pool=counting)
     check(counting.reads_words_raw, "fixture: it still reads a cell through hex.pointers",
           "reads_words_raw=%s, %d groups" % (counting.reads_words_raw, len(counting.census)))
 
     # without pin_all_but the assembler does not know which cells are read raw: it pins NO word, for the pointer
     # runtime's sake, and the program is the same program, slower. The mutation is caught by that fallback.
-    unexcluded = TablePool(W, POOL_BASE)
+    unexcluded = fj.TablePool(W, POOL_BASE)
     try:
         out, ops, cause = build_and_run(src, tmp, "unexcluded", unexcluded)
-    except FlipJumpException as e:
+    except fj.FlipJumpException as e:
         out, cause = None, "%s: %s" % (type(e).__name__, str(e)[:40])
     check(out == inline and list(unexcluded.unpins) == ["the pointer runtime"],
           "MUTANT: no raw-cell list at all -> no word is pinned (the pointer runtime)",
           "output %r, unpins %s" % (out, dict(unexcluded.unpins)))
 
     # d is the cell the pointer reads: one op
-    pool = TablePool(W, POOL_BASE, pin_all_but=[("d", 1)])
+    pool = fj.TablePool(W, POOL_BASE, pin_all_but=[("d", 1)])
     out, ops, cause = build_and_run(src, tmp, "blocked", pool)
     check(out == inline and pool.pinned,
           "blocking with the pointed-to cell left unpinned: the same program",
@@ -310,14 +308,14 @@ def cheap_selftest(driver, table_pool, *, body_ran=None, extra=None):
     # --- and one mutation flipjump's test does not make: a list that names the WRONG cells (none), which is the
     # failure mode the driver's cell list can actually have.
     try:
-        out, ops, cause = build_and_run(src, tmp, "unprotected", TablePool(W, POOL_BASE, pin_all_but=[]))
-    except FlipJumpException as e:
+        out, ops, cause = build_and_run(src, tmp, "unprotected", fj.TablePool(W, POOL_BASE, pin_all_but=[]))
+    except fj.FlipJumpException as e:
         out, cause = None, type(e).__name__
     check(out != inline, "MUTANT: a list omitting the pointed-to cell -> not that program",
           "output %r (%s)" % (out, cause))
 
     # --- verdict: every branch of it
-    inert = TablePool(W, POOL_BASE, max_slot_ops=1, pin_all_but=[("d", 1)])   # relocates nothing: no slot fits
+    inert = fj.TablePool(W, POOL_BASE, max_slot_ops=1, pin_all_but=[("d", 1)])   # relocates nothing: no slot fits
     build_and_run(src, tmp, "inert", inert)
     status, text = capture(lambda: verdict(0, inert))
     check(status != 0 and "VACUOUS" in text, "MUTANT: a pool that relocated nothing is not a PASS",

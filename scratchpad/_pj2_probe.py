@@ -102,8 +102,7 @@ def main():
     out = tmp / "pj2.fjm"
     fj.assemble([p.resolve()],
                 out, memory_width=W, warning_as_errors=True, show_progress=False)
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     fj.run(out, io_device=io, show_progress=False, print_termination=False)
     lines = [ln for ln in io.get_output().decode("ascii", "replace").split("\n") if ln.strip()]
     if len(lines) != len(CASES):

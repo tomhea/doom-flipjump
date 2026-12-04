@@ -31,8 +31,7 @@ ROWS = [0, 7, 19, 254, 255, 256, 257, 275, 288, 299]
 RUNNER = r"""
 import sys
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
-io = FixedIO(b"")
+io = fj.FixedIO(b"")
 term = fj.run(sys.argv[1], io_device=io, show_progress=False, print_termination=False)
 print(str(term.termination_cause))
 print(io.get_output(allow_incomplete_output=True).decode("ascii", "replace").replace(chr(10), "|"))

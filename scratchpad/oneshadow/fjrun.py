@@ -20,8 +20,7 @@ _got = Path(flipjump.__file__).resolve()
 if WORKTREE.resolve() not in _got.parents:
     raise SystemExit(f"REFUSING: flipjump resolved to {_got}, not the worktree copy under {WORKTREE}")
 
-from flipjump import assemble, run_test_output  # noqa: E402
-from flipjump.utils.classes import TerminationCause  # noqa: E402
+from flipjump import TerminationCause, assemble, run_test_output  # noqa: E402
 
 
 def run(fj_files, width=64, fixed_input=b"", quiet=True):
@@ -38,7 +37,7 @@ def run(fj_files, width=64, fixed_input=b"", quiet=True):
             return False, f"ASSEMBLE-ERROR: {type(e).__name__}: {e}".encode()
 
         from flipjump.interpreter.fjm_run import run as fj_run
-        from flipjump.interpreter.io_devices.FixedIO import FixedIO
+        from flipjump import FixedIO
 
         io_dev = FixedIO(fixed_input)
         try:

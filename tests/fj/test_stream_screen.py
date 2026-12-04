@@ -3,7 +3,8 @@
 the harness takes out exactly the host channel and nothing else, and that it does not weaken the device: an opcode
 that is neither the API's nor the host channel's is still refused (R9)."""
 import pytest
-from flipjump.utils.exceptions import IODeviceException, IOReadOnEOF
+from flipjump import IODeviceException
+from flipjump.utils.exceptions import IOReadOnEOF
 
 from doomfj import screenwire as SW
 from doomfj import wireformat as WF

@@ -63,7 +63,7 @@ def _run(tmp, name, text):
                 memory_width=W, show_progress=False)
     io = fj.FixedIO(b"")
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
-    assert "loop" in str(term.termination_cause).lower(), term.termination_cause
+    assert term.termination_cause == fj.TerminationCause.Looping, term.termination_cause
     return list(io.get_output(allow_incomplete_output=True))
 
 

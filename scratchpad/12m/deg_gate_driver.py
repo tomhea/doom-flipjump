@@ -294,7 +294,7 @@ def cheap_selftest(driver, table_pool, *, body_ran=None, extra=None):
         out, ops, cause = build_and_run(src, tmp, "unexcluded", unexcluded)
     except fj.FlipJumpException as e:
         out, cause = None, "%s: %s" % (type(e).__name__, str(e)[:40])
-    check(out == inline and list(unexcluded.unpins) == ["the pointer runtime"],
+    check(out == inline and list(unexcluded.unpins) == [fj.PoolReason.POINTER_RUNTIME],
           "MUTANT: no raw-cell list at all -> no word is pinned (the pointer runtime)",
           "output %r, unpins %s" % (out, dict(unexcluded.unpins)))
 

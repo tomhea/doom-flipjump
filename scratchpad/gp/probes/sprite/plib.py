@@ -308,10 +308,10 @@ def assemble_run(text, name, extra_fj=(), tmp=None, want_output=True):
                 memory_width=W, show_progress=False)
     io = fj.FixedIO(b"")
     term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
-    cause = str(term.termination_cause)
+    cause = term.termination_cause
     # a run that did not end in the program's own `stl.loop` is not a price (a bad pointer ends
     # the run early with FEWER ops -- which reads as a saving)
-    assert "loop" in cause.lower(), "%s ended with %s after %d ops" % (name, cause, term.op_counter)
+    assert cause == fj.TerminationCause.Looping, "%s ended with %s after %d ops" % (name, cause, term.op_counter)
     return term.op_counter, (io.get_output(allow_incomplete_output=True) if want_output else b"")
 
 

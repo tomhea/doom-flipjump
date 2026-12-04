@@ -890,7 +890,7 @@ import sys
 import flipjump as fj
 io = fj.FixedIO(b"")
 term = fj.run(sys.argv[1], io_device=io, show_progress=False, print_termination=False)
-print(str(term.termination_cause))
+print(term.termination_cause.name)
 print(io.get_output(allow_incomplete_output=True).hex())
 """
 
@@ -919,7 +919,7 @@ def run(tmp, name, program, texts=None, timeout=600):
     except subprocess.TimeoutExpired:
         return None
     cause, _, data = r.stdout.strip().partition("\n")
-    return list(bytes.fromhex(data.strip())) if "loop" in cause.lower() else None
+    return list(bytes.fromhex(data.strip())) if cause == fj.TerminationCause.Looping.name else None
 
 
 def run_side(tmp, side, texts=None, timeout=600):

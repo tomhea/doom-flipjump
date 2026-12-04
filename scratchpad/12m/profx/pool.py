@@ -1,6 +1,6 @@
 """The block pool of a blocked build, as the assembler laid it out, and its source words.
 
-GROUPS. flipjump's BlockPool (flipjump/assembler/inner_classes/table_pool.py) groups tables by the
+GROUPS. flipjump's TablePool (flipjump/assembler/inner_classes/table_pool.py) groups tables by the
 EXPRESSION of the word they dispatch through (`str(src + w)`, e.g. "(hex.tables.res + 32)"); the
 word is the source cell's JUMP word. `reconstruct()` re-runs the pool's layout (`pool_report.lay_out`) from the frozen
 counts cache and the build's knobs -- deterministic, which is what lets a build's two assemblies
@@ -14,7 +14,7 @@ import re
 import sys
 from pathlib import Path
 
-from flipjump.assembler.inner_classes.table_pool import BlockPool, PoolHotSite
+from flipjump.assembler.inner_classes.table_pool import TablePool, PoolHotSite
 
 SRC = str(Path(__file__).resolve().parents[3] / "src")
 if SRC not in sys.path:
@@ -108,7 +108,7 @@ def load_counts(path):
 
 
 def load_heat(path):
-    """a heatsites.py list (build_blocked.py --pin-heat) as BlockPool's `heat=`, or None"""
+    """a heatsites.py list (build_blocked.py --pin-heat) as TablePool's `heat=`, or None"""
     if not path:
         return None
     opener = gzip.open if str(path).endswith(".gz") else open
@@ -118,15 +118,15 @@ def load_heat(path):
 
 
 def block_pool(memory_width, k, heat=None):
-    """flipjump's BlockPool for these knobs -- named as the build command names them (build_blocked.py: --span-bits is
+    """flipjump's TablePool for these knobs -- named as the build command names them (build_blocked.py: --span-bits is
     a length from --pool-base, --spread / --spread-min-count are spread_factor / spread_min_tables)"""
-    return BlockPool(memory_width, k["pool_base"], pool_end=k["pool_base"] + k["span_bits"],
+    return TablePool(memory_width, k["pool_base"], pool_end=k["pool_base"] + k["span_bits"],
                      spread_factor=k["spread"], spread_min_tables=k["spread_min_count"],
                      max_slot_ops=k["max_slot_ops"], heat=heat or None)
 
 
 def reconstruct(counts_path, knobs=None, heat=None):
-    """(BlockPool with every block placed, frozen counts) -- the build's layout, from its counts. Read the blocks
+    """(TablePool with every block placed, frozen counts) -- the build's layout, from its counts. Read the blocks
     with doomfj.pool_report (bases, block_bits, sub_blocks).
     `heat`: the list the build was placed with (--pin-heat), or None; a heat build's hot groups sit
     FIRST, so without it every base after them re-derives wrong."""

@@ -11,7 +11,7 @@ already on disk: the .fjm's own segment table, and the frozen counts cache that
 
 THE POOL'S ARITHMETIC, from flipjump's `flipjump/assembler/inner_classes/table_pool.py`:
 
-  * there are no gaps BETWEEN blocks. `BlockPool.lay_out_blocks` places them biggest-first, each
+  * there are no gaps BETWEEN blocks. `TablePool.lay_out_blocks` places them biggest-first, each
     aligned to its own power-of-two size: in encounter order a hole would sit in front of each
     one, up to a whole block's worth, while in descending size each block lands on an address the
     previous ones already aligned past. The measurement that shows it is
@@ -22,12 +22,12 @@ THE POOL'S ARITHMETIC, from flipjump's `flipjump/assembler/inner_classes/table_p
   * the padding is INSIDE the blocks, by three mechanisms, which `pad_breakdown` separates and the
     PAD line prints:
       - the whole block is rounded up to a power of two AFTER its buckets are laid out
-        (`BlockPool._sub_blocks`); a block of ONE bucket is a power of two already, so this term
+        (`TablePool._sub_blocks`); a block of ONE bucket is a power of two already, so this term
         is 0 for it;
       - slots past the group's table count are never written: the count is rounded up to a power
         of two, times `--spread` for a group above `--spread-min-count`. Unused slots emit no
         data, so this costs span, not data;
-      - every slot is a power of two wide, the first that holds its table (`BlockPool.slot_ops`),
+      - every slot is a power of two wide, the first that holds its table (`TablePool.slot_ops`),
         and a table wider than `--max-slot-ops` is declined to inline and emits nothing into the
         pool at all.
     A fourth term, alignment BETWEEN buckets, is printed and is 0 for every group, at any
@@ -128,7 +128,7 @@ def split_at(segments, pool_base_words):
 
 
 def probe_pool(memory_width, counts, widths, width_hist, alias, knobs):
-    """a BlockPool that only PRICES: its census laid out (place_deferred's layout step), nothing is assembled"""
+    """a TablePool that only PRICES: its census laid out (place_deferred's layout step), nothing is assembled"""
     pool = block_pool(memory_width, knobs, knobs.get("heat_list"))
     pool_report.lay_out(pool, {g: width_hist[g] for g in counts})
     return pool

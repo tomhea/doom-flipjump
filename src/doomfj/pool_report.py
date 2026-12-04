@@ -1,4 +1,4 @@
-"""What a flipjump BlockPool did, read off what it keeps.
+"""What a flipjump TablePool did, read off what it keeps.
 
 flipjump's pool (flipjump/assembler/inner_classes/table_pool.py) keeps its census (`census`, `alias`), each group's
 block (`blocks`), every table's site and address (`table_sites`), the final pin map (`pinned`) and what it left as it

@@ -1,6 +1,6 @@
 """Does value-ordered eviction actually keep the HOT group when the pool cannot hold both?
 
-BQ established that SPAN is the binding resource: `BlockPool._preallocate` fills memory to the w=32
+BQ established that SPAN is the binding resource: `TablePool._preallocate` fills memory to the w=32
 ceiling and whatever the cursor reaches last is broken -- and a broken group loses its pin for ALL
 its tables, not just the one that did not fit. Allocating in descending block size therefore spends
 the last of the pool arbitrarily with respect to hotness: a cold group with a 512-op slot outranks a
@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path("C:/Users/tomhe/Documents/flipjump-151")))
-from flipjump.assembler.preprocessor import BlockPool                      # noqa: E402
+from flipjump.assembler.preprocessor import TablePool                      # noqa: E402
 
 # big_cold: 8 tables in 512-op slots  -> 262,144 bits, 3.05e-5 tables/bit
 # small_hot: 256 tables in 8-op slots -> 131,072 bits, 1.95e-3 tables/bit  (64x the value density)
@@ -37,7 +37,7 @@ TIGHT = 262144                 # room for exactly ONE of the two
 
 
 def pool(evict, span_bits):
-    return BlockPool(32, BASE, counts=COUNTS, widths=WIDTHS, span_bits=span_bits,
+    return TablePool(32, BASE, counts=COUNTS, widths=WIDTHS, span_bits=span_bits,
                      max_slot_ops=512, evict_by_value=evict)
 
 

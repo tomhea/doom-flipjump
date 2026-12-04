@@ -2,11 +2,11 @@
 program.
 
 The shipped binary is built with `build_blocked.py --pin-heat <list>` (docs/ship-gate.md section
-1b): flipjump's BlockPool places the list's hot groups first and gives their hottest tables the
+1b): flipjump's TablePool places the list's hot groups first and gives their hottest tables the
 cheapest indices. The list names groups and table sites by their macro-expansion paths, so a program
 change can leave it stale: a hot group can vanish, or start sharing its key with another group, and a
 build would then protect nothing for it -- quietly, since the pool only reports it. This checks the
-list against the TRACKED counts cache through flipjump's own BlockPool, with the placement knobs,
+list against the TRACKED counts cache through flipjump's own TablePool, with the placement knobs,
 the heat list and the counts cache all READ FROM the recorded build command, so the command and this
 test cannot drift apart: every hot group is matched exactly once, placed, and placed ahead of every
 other group.
@@ -24,7 +24,7 @@ import re
 from pathlib import Path
 
 import pytest
-from flipjump.assembler.inner_classes.table_pool import BlockPool, PoolHotSite
+from flipjump.assembler.inner_classes.table_pool import TablePool, PoolHotSite
 
 from doomfj import pool_report
 from doomfj.harness import W
@@ -66,12 +66,12 @@ def heat(shipped):
 
 
 def _pool(k, heat):
-    """the shipped build's layout, from its counts cache (flipjump's BlockPool always buckets widths, never evicts)"""
+    """the shipped build's layout, from its counts cache (flipjump's TablePool always buckets widths, never evicts)"""
     assert k["width_buckets"] and not k["evict_by_value"], k
     with gzip.open(ROOT / k["counts"], "rt", encoding="utf-8") as fh:
         c = json.load(fh)
     # the build command's flags, as build_blocked.pool_knobs maps them: --span-bits is a length from --pool-base
-    pool = BlockPool(W, k["pool_base"], pool_end=k["pool_base"] + k["span_bits"], spread_factor=k["spread"],
+    pool = TablePool(W, k["pool_base"], pool_end=k["pool_base"] + k["span_bits"], spread_factor=k["spread"],
                      spread_min_tables=k["spread_min_count"], max_slot_ops=k["max_slot_ops"], heat=heat)
     pool_report.lay_out(pool, {g: {int(w): int(n) for w, n in h.items()} for g, h in c["width_hist"].items()})
     return pool

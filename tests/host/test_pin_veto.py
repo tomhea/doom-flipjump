@@ -1,4 +1,4 @@
-"""M7 P1.5 -- what the shipped (blocked) build must never pin: flipjump BlockPool's `pin_all_but`, as the build names
+"""M7 P1.5 -- what the shipped (blocked) build must never pin: flipjump TablePool's `pin_all_but`, as the build names
 it (selfreset.pin_all_but_cells, build.build_wall_renderer's `Assembly.pool`; scratchpad/12m/build_blocked.py).
 
 The blocking pass pins the words table-family macros write, and a pinned word holds base + value.
@@ -9,12 +9,12 @@ part of the value. NEW GAME's restart writes the runtime things' positions and b
 `selfreset.POINTER_READ_CELLS` label (flipjump's label-alone form: the cell runs to the next label), besides the
 byte cells over their reachable extent.
 
-The words are resolved by flipjump's OWN BlockPool.unpinned_cells, so this holds the list to what the assembler
+The words are resolved by flipjump's OWN TablePool.unpinned_cells, so this holds the list to what the assembler
 leaves unpinned, not to a model of it. R9: the same list with POINTER_READ_CELLS emptied leaves the positions
 pinnable, and the check says so; a pointer label the program lacks is never named.
 """
 import pytest
-from flipjump.assembler.inner_classes.table_pool import BlockPool
+from flipjump.assembler.inner_classes.table_pool import TablePool
 
 from doomfj import selfreset
 from doomfj.harness import W
@@ -33,7 +33,7 @@ def _cells():
 
 def _unpinned(cells):
     """the WORD addresses flipjump's pool leaves unpinned for `cells`"""
-    pool = BlockPool(W, 1 << 26, pin_all_but=cells)
+    pool = TablePool(W, 1 << 26, pin_all_but=cells)
     cells, missing = pool.unpinned_cells(LABELS)          # the cells, as (start, end) bit addresses
     assert not missing, missing
     return {word for start, end in cells for word in range(start // W, end // W)}

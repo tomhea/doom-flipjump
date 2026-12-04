@@ -506,7 +506,7 @@ class Assembly:
     """HOW build_wall_renderer assembles -- its ONE assembler argument (flipjump 1.6.0's API, no patching).
 
     `lzma_preset`: the .fjm's LZMA preset (encoder-only: the program image is the same at every preset; the ship
-    builds use harness.SHIP_LZMA_PRESET). `pool`: flipjump BlockPool's keyword arguments for a BLOCKED build
+    builds use harness.SHIP_LZMA_PRESET). `pool`: flipjump TablePool's keyword arguments for a BLOCKED build
     (scratchpad/12m/build_blocked.py; docs/ship-gate.md 1b) -- pool_base, pool_end, max_slot_ops, spread_factor,
     spread_min_tables, pin_incomplete_groups, heat -- or None for no pool. Never `pin_all_but`: which cells the
     program reads raw is the BUILD's to say (selfreset.pin_all_but_cells, from the emitted program), and a fresh pool
@@ -516,12 +516,12 @@ class Assembly:
 
 
 def _table_pool(assembly: Assembly, pin_cells):
-    """a fresh BlockPool for one assembly of a blocked build, or None"""
+    """a fresh TablePool for one assembly of a blocked build, or None"""
     if assembly.pool is None:
         return None
-    from flipjump.assembler.inner_classes.table_pool import BlockPool
+    from flipjump.assembler.inner_classes.table_pool import TablePool
     assert "pin_all_but" not in assembly.pool, "Assembly.pool names no pin_all_but: the build derives it"
-    return BlockPool(W, **dict(assembly.pool), pin_all_but=pin_cells)
+    return TablePool(W, **dict(assembly.pool), pin_all_but=pin_cells)
 
 
 def build_wall_renderer(out_fjm, *, wad_path=DEFAULT_WAD, mapname="E1M1", cfg=None,
@@ -812,7 +812,7 @@ def build_wall_renderer(out_fjm, *, wad_path=DEFAULT_WAD, mapname="E1M1", cfg=No
         "self_reset": reset_info,
     }
     if pools:
-        # the blocked build's pools, one per assembly (flipjump's BlockPool: what each did -- its final pinned
+        # the blocked build's pools, one per assembly (flipjump's TablePool: what each did -- its final pinned
         # words, its table sites, its census), the cells the last left unpinned, and the labels flipjump's
         # assemble returned for it (name -> bit address; the label table build_labeled.py writes). The pools and the
         # labels are objects, not JSON -- a caller that dumps the metrics pops them (build_blocked.py does)

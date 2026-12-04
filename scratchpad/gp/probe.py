@@ -17,7 +17,7 @@ API (see the class docstrings):
     probe.read_word(w) / write_word(w, v)                     # raw memory words
     probe.verify_known({key: value})                          # raises LabelTableRejected
     probe.frame_ops()                                         # per-frame ops, +/- 2^18 (below)
-    GameBinary(fjm).run(frames, events, probe, pre_run=fn) -> RunResult(frames, ops EXACT, ...)
+    GameBinary(fjm).run(frames, events, probe, pre_run=fn, key_source=src) -> RunResult(frames, ops EXACT, ...)
 
 WHEN THE HOOKS FIRE (the game frame is: 8 polls -> menu branch -> doors -> player -> render ->
 present -> M1 reset -> loop):
@@ -341,7 +341,7 @@ class Probe:
         that). Every probed cell's BASE (its jump word outside the value field) is recorded here;
         see _field for why a cell has one and what reading it later checks."""
         self.dm = device_memory
-        self.core = core if core is not None else getattr(device_memory, "_core_memory", None)
+        self.core = core
         self.readings = []
         self.frame = -1
         self.bases = {}
@@ -660,14 +660,17 @@ class GameBinary:
         from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
         return NativeDeviceMemory(self.core, self.width)
 
-    def run(self, frames: int, events=(), probe: Probe | None = None, pre_run=None) -> RunResult:
+    def run(self, frames: int, events=(), probe: Probe | None = None, pre_run=None, key_source=None) -> RunResult:
+        """`key_source`: the keyboard's event source in place of `events`, for a caller that adds events to it while
+        the binary runs (scripts/play.py)"""
         from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
         from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
         from flipjump.interpreter.io_devices.pygame_window import PcIO
         ProbeScreen, ProbeKeyboard, IOReadOnEOF = _devices()
         self.core.reset()
         screen = ProbeScreen(probe)
-        kb = ProbeKeyboard(ScriptedKeyEventSource(list(events)), screen, frames, probe)
+        source = key_source if key_source is not None else ScriptedKeyEventSource(list(events))
+        kb = ProbeKeyboard(source, screen, frames, probe)
         io = PcIO(screen, kb)
         # the probe's view of memory is the harness's own: the screen never reads program memory (flipjump
         # io_devices/README.md), so it no longer keeps the view it is attached

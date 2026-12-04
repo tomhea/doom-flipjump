@@ -25,6 +25,7 @@ memory image on every call -- 96% of its wall time here), so an E1M1 frame costs
            --asset tests/fixtures/freedoom_assets.wad
 """
 import argparse
+import os
 import sys
 import tempfile
 import time
@@ -293,11 +294,18 @@ def main():
                   f"({1 / dt:.1f} fps){pos}", flush=True)
         return
 
-    # PYGAME-CE ONLY. Go through flipjump's guard rather than `import pygame` directly: upstream
-    # pygame and pygame-ce install under the SAME module name, so the wrong one is silent -- this
-    # script would import it and run. `_import_pygame` requires `pygame.IS_CE` and names the fix.
-    from flipjump.interpreter.io_devices.pygame_window import _import_pygame
-    pygame = _import_pygame()
+    # PYGAME-CE ONLY. Upstream pygame and pygame-ce install under the SAME module name, so the wrong
+    # one is silent -- this script would import it and run. So `pygame.IS_CE` is required here, and
+    # the message names the fix.
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")     # no banner on stdout
+    try:
+        import pygame
+    except ImportError:
+        raise SystemExit("the window needs the pygame-ce package: `pip install pygame-ce` (or `flipjump[io]`)")
+    if not getattr(pygame, "IS_CE", 0):
+        raise SystemExit("the window needs pygame-ce, but the installed `pygame` module is upstream pygame %s. "
+                         "They share a module name and cannot coexist: `pip uninstall -y pygame && pip install "
+                         "pygame-ce`." % pygame.version.ver)
     # display.init(), NOT pygame.init(): the latter also spins up the AUDIO MIXER, which can block
     # for a long time (or forever) on a Windows box with a flaky/absent audio device -- and the
     # symptom is exactly "the pygame banner printed and then no window ever appeared". Nothing here

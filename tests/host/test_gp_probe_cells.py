@@ -206,3 +206,44 @@ def test_a_table_with_the_mover_cells_probes_them(tmp_path):
     assert p.check_known(_known()) == []
     assert [b[0] for b in p.check_known(dict(_known(), lstate=(0, 3)))] == ["lstate"]
     assert [b[0] for b in p.check_known(dict(_known(), fswitch=1))] == ["fswitch"]
+
+
+# -- GameBinary.run's keyboard: scripts/play.py decides each frame's keys while the binary runs ------------------------
+
+class _ReadingCore:
+    """the engine's part of GameBinary.run with no program: `before` runs, then 12 input bits are read"""
+
+    def __init__(self, before=lambda: None):
+        self.before, self.bits = before, []
+
+    def reset(self):
+        pass
+
+    def run(self, read_bit, write_bit, eof, last_ops_length=0):
+        self.before()
+        self.bits = [read_bit() for _ in range(12)]
+        return 0, len(self.bits), None, [], 0.0
+
+
+def _binary(core):
+    binary = P.GameBinary.__new__(P.GameBinary)         # no .fjm: run only needs the core and its width
+    binary.core, binary.width = core, 32
+    return binary
+
+
+KEY_A_DOWN = [True, False, False, True] + [bool(0x41 >> i & 1) for i in range(8)]     # the status hex 9, then the key
+
+
+def test_run_reads_its_events_through_the_scripted_keyboard():
+    from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent
+    core = _ReadingCore()
+    _binary(core).run(1, [KeyEvent(0, True, 0x41)])
+    assert core.bits == KEY_A_DOWN
+
+
+def test_run_reads_a_given_key_source_and_the_events_it_gets_during_the_run():
+    from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent, ScriptedKeyEventSource
+    source = ScriptedKeyEventSource([])
+    core = _ReadingCore(before=lambda: source.events.append(KeyEvent(0, True, 0x41)))
+    _binary(core).run(1, key_source=source)
+    assert core.bits == KEY_A_DOWN

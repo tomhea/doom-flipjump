@@ -67,8 +67,7 @@ class Held(InteractiveScreen):
         # from "the external screenshot is wrong" -- three bugs that look identical on screen.
         if args.dump:
             import pygame
-            pygame.image.save(self.window._screen_surface,
-                              "%s/sdl_frame%02d.png" % (args.dump, self.n))
+            pygame.image.save(pygame.display.get_surface(), "%s/sdl_frame%02d.png" % (args.dump, self.n))
         time.sleep(args.hold)
 
 

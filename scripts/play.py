@@ -358,15 +358,10 @@ class Player:
             out["last"] = rec
         p.on_frame_start(start)
         p.on_present(present)
-        import flipjump.interpreter.io_devices.KeyboardIO as KIO
         import probe as _probe
-        base_src = KIO.ScriptedKeyEventSource
+        from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
         base_dev = _probe._devices
-
-        class LiveSource(base_src):
-            def __init__(self, evs):
-                super().__init__(evs)
-                live["src"] = self
+        live["src"] = ScriptedKeyEventSource(events)      # `start` adds each frame's events to it as the binary runs
 
         def devices():
             Screen, Keyboard, EOF = base_dev()
@@ -382,13 +377,11 @@ class Player:
                         self.frames[0] = None
                         self.shown_palettes[0] = None
             return LiveScreen, Keyboard, EOF
-        KIO.ScriptedKeyEventSource = LiveSource
         _probe._devices = devices
         t0 = time.time()
         try:
-            r = self.gb.run(frames, sorted(events, key=lambda e: e.tic), p)
+            r = self.gb.run(frames, probe=p, key_source=live["src"])
         finally:
-            KIO.ScriptedKeyEventSource = base_src
             _probe._devices = base_dev
         if pool is not None:
             t = time.time()

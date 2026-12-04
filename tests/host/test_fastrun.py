@@ -138,8 +138,8 @@ def _hello_fjm(tmp_path, width: int = 32, self_modifying: bool = False, name: st
 # The multi-segment fixture's shape, kept next to the reason each part is there.
 GAP_START = 100          # a detached data segment, so the coalescer must break the run here
 PAD_START = 200
-PAD_WORDS = 1400         # 1398 zero-pad words -- past the Reader's 1000-word dict threshold, so
-                         # they live in zeros_boundaries and NEVER in Reader.memory
+PAD_WORDS = 1400         # 1398 words of zero padding: long enough that the Reader leaves them out
+                         # of its words (test_runs_reconstruct_the_reader_memory_exactly checks it)
 
 
 def _multi_segment_fjm(tmp_path, width: int = 32):
@@ -336,14 +336,15 @@ def test_runs_reconstruct_the_reader_memory_exactly(tmp_path):
 
     This is the assertion that bites: a dropped tail run (the trailing `if start is not None`) or an
     off-by-one in `nxt` can still yield the right op count, because the core zero-fills whatever the
-    segment covers. The zero-padded segment is here on purpose -- the Reader keeps those words in
-    `zeros_boundaries`, never in `memory`, so they must come from `core.add_segment` instead."""
+    segment covers. The zero-padded segment is here on purpose -- the Reader leaves that padding out of
+    `memory`, so no run carries it and it must come from `core.add_segment` instead."""
     path, _blocks = _multi_segment_fjm(tmp_path)
     runner = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
 
     fresh = fjm_reader.Reader(path)
-    assert fresh.zeros_boundaries, "fixture no longer exercises the zeros_boundaries case"
     assert fresh.memory, "fixture parsed to nothing, so the mirror below would be vacuous"
+    assert sum(len(vals) for _start, vals in runner._runs) < sum(length for _start, length in runner._segments), \
+        "fixture no longer has padding that no run carries"
 
     rebuilt = {start + i: value
                for start, vals in runner._runs

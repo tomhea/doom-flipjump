@@ -32,16 +32,16 @@ WHAT BREAKS IN THE SHIPPED PROGRAM IF THESE STOP HOLDING:
   the parsed int->int dict (~350 MB on E1M1) for the whole session -- invisible in any output,
   fatal on the memory-bound box that CLAUDE.md rule 1 is about.
 
-COST: every program here is a hand-forged .fjm of a few dozen words, so nothing assembles and
-nothing builds.  The flat window is pinned to TEST_FLAT_WORDS on every runner that is actually RUN
+COST: every program here is a few dozen hand-forged words, assembled without the stl in a few
+milliseconds, so nothing builds.  The flat window is pinned to TEST_FLAT_WORDS on every runner that is actually RUN
 -- never the config default, which is 2^27 words and would allocate a 1 GB flat image per core.
 """
+import struct
 from pathlib import Path
 
 import pytest
 
 import flipjump as fj
-from flipjump.fjm import fjm_writer
 
 import doomfj.fastrun as fastrun
 from doomfj.config import RENDER_FLAT_MAX_WORDS
@@ -116,14 +116,33 @@ def _forge(width: int, byte: int = OUT_BYTE, self_modifying: bool = False):
 def _write_fjm(path: Path, width: int, segments) -> Path:
     """Write a .fjm from (segment_start, segment_length, data_words) triples, in file order.
 
-    NormalVersion keeps the jump words literal -- the relative-jump versions rewrite them on the
-    way out and back -- so the forged word list IS what flipjump.read_fjm_memory hands back."""
-    writer = fjm_writer.Writer(Path(path), width, fj.FJMVersion.NormalVersion)
+    Each triple is assembled as `segment`, its words as literal `flip;jump` ops, and `reserve` for
+    the zero words past its data. NormalVersion keeps the jump words literal -- the relative-jump
+    versions rewrite them on the way out and back -- so the forged word list IS what
+    flipjump.read_fjm_memory hands back."""
+    lines = []
     for start, length, data in segments:
         data = list(data)
-        writer.add_segment(start, length, writer.add_data(data), len(data))
-    writer.write_to_file()
+        lines.append(f"segment {start * width}")
+        lines += [f"{flip};{jump}" for flip, jump in zip(data[0::2], data[1::2])]
+        if length > len(data):
+            lines.append(f"reserve {(length - len(data)) * width}")
+    source = Path(path).with_suffix(".fj")
+    source.write_text("\n".join(lines) + "\n")
+    fj.assemble([source], Path(path), memory_width=width, use_stl=False,
+                fjm_version=fj.FJMVersion.NormalVersion, show_progress=False)
     return Path(path)
+
+
+def _move_the_segment(path: Path, old, new) -> None:
+    """Rewrite the one segment entry of a NormalVersion .fjm (start, length, data_start,
+    data_length, each a little-endian 64-bit word): flipjump assembles no program without an op at
+    address 0, so such a file is made from an assembled one."""
+    raw = path.read_bytes()
+    entry = struct.pack("<4Q", *old)
+    assert raw.count(entry) == 1
+    path.write_bytes(raw.replace(entry, struct.pack("<4Q", *new)))
+    assert fj.read_fjm_header(path).segments == [new]
 
 
 def _hello_fjm(tmp_path, width: int = 32, self_modifying: bool = False, name: str = "hello") -> Path:
@@ -493,6 +512,7 @@ def test_a_program_without_a_first_op_is_rejected_at_construction(tmp_path):
     "this build has no entry op" into "run garbage from address 0" -- the failure mode the
     flipjump-side message was written for -- and turns it up at RUN time, not load time."""
     data = _forge(32)
-    path = _write_fjm(tmp_path / "noentry.fjm", 32, [(4, len(data), data)])
+    path = _write_fjm(tmp_path / "noentry.fjm", 32, [(0, len(data), data)])
+    _move_the_segment(path, (0, len(data), 0, len(data)), (4, len(data), 0, len(data)))
     with pytest.raises(fj.FlipJumpException):
         FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)

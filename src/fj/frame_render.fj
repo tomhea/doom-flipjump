@@ -1886,23 +1886,23 @@ ns frame {
     //   precondition. Measured: -243.0 executed ops per site against a re-armed write.
     //   It does not care where the pointer points, only that the arm already points there --
     //   so it is safe at any address cluster, unlike arm5.
-    def read_byte5 dst, ptr < hex.pointers.read_byte {
+    def read_byte5 dst, ptr < hex.pointers.read_cell {
         hex.zero 2, dst
         .arm5 ptr
         hex.pointers.read_narrow_from_inners_ptrs
-        hex.xor 2, dst, hex.pointers.read_byte
+        hex.xor 2, dst, hex.pointers.read_cell
     }
-    def read_hex5 dst, ptr < hex.pointers.read_byte {
+    def read_hex5 dst, ptr < hex.pointers.read_cell {
         hex.zero dst
         .arm5 ptr
         hex.pointers.read_narrow_from_inners_ptrs
-        hex.xor dst, hex.pointers.read_byte
+        hex.xor dst, hex.pointers.read_cell
     }
-    def write_byte5 ptr, src < hex.pointers.read_byte {
+    def write_byte5 ptr, src < hex.pointers.read_cell {
         .arm5 ptr
         hex.pointers.read_narrow_from_inners_ptrs
-        hex.xor 2, hex.pointers.read_byte, src
-        hex.pointers.xor_byte_to_flip_ptr hex.pointers.read_byte
+        hex.xor 2, hex.pointers.read_cell, src
+        hex.pointers.xor_byte_to_flip_ptr hex.pointers.read_cell
     }
     def write_byte_and_inc5 ptr, src {
         .write_byte5 ptr, src
@@ -1912,10 +1912,10 @@ ns frame {
     // fragment to three bytes) walk sfslot_p or spslot_p, both in the hot-data block, and the
     // audit confirmed every reachable predecessor arm in these two loaders is also low-cluster --
     // so even the FIRST read of a run is 5-hex-safe.
-    def read0_byte_and_inc dst, ptr < hex.pointers.read_byte {
+    def read0_byte_and_inc dst, ptr < hex.pointers.read_cell {
         .arm5 ptr
         hex.pointers.read_narrow_from_inners_ptrs
-        hex.xor 2, dst, hex.pointers.read_byte
+        hex.xor 2, dst, hex.pointers.read_cell
         hex.ptr_inc ptr
     }
 
@@ -1934,11 +1934,11 @@ ns frame {
     }
     // a byte read and the pointer's step, both at width 3: inside a block the step never carries
     // out of nibble 2 (a block's header and runs end at its terminating 0, well before op 63)
-    def read3_and_inc dst, ptr < hex.pointers.read_byte {
+    def read3_and_inc dst, ptr < hex.pointers.read_cell {
         hex.zero 2, dst
         .arm3 ptr
         hex.pointers.read_narrow_from_inners_ptrs
-        hex.xor 2, dst, hex.pointers.read_byte
+        hex.xor 2, dst, hex.pointers.read_cell
         hex.add_constant 3, ptr, dw
     }
     // a bank BLOCK's address by whole-nibble placement: base + blk * 4096 is blk's four nibbles

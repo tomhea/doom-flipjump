@@ -483,7 +483,7 @@ def test_the_wide_restart_fragment_writes_the_level_start(tmp_path):
 @pytest.mark.parametrize("mut", ("zero8", "flip8"))
 def test_control_a_narrow_restart_is_caught(tmp_path, mut):
     head, nxt = _restart_want()
-    m1 = ([("        hex.exact_xor c+dbit+11, c+dbit+10, c+dbit+9, c+dbit+8, hex.pointers.read_byte+2*dw\n", "", 1)]
+    m1 = ([("        hex.exact_xor c+dbit+11, c+dbit+10, c+dbit+9, c+dbit+8, hex.pointers.read_cell+2*dw\n", "", 1)]
           if mut == "zero8" else None)
     got = _restart_run(tmp_path, "rs_" + mut, m1_mut=m1, flip8=(mut == "flip8"))
     assert got != (tuple(head), tuple(nxt)), "%s: the narrowed restart wrote the level start anyway" % mut

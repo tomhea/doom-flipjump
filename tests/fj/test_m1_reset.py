@@ -18,7 +18,7 @@ THE CONTROLS, and what each would let through if it were dropped:
   * `test_neighbours_untouched` -- the stride is ONE cell, so a clear one bit too wide lands in the
     next entry and is invisible to a test that only reads the cells it cleared.
   * `test_second_call_on_the_same_cell_still_works` -- the macro re-points
-    `hex.pointers.ret_after_read_byte` and must put it back. If it did not, the FIRST call would
+    `hex.pointers.ret_after_read_narrow` and must put it back. If it did not, the FIRST call would
     still pass and every later one would run off. The reset issues 1,002 of these in a row.
 """
 import sys

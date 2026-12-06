@@ -96,8 +96,7 @@ def m14_feed(state=None):
 def measure(fjm_path):
     """Run the frames and exact-walk every word. Returns (dirty_sorted, total_words, per_frame)."""
     from doomfj.fastrun import FjmRunner, _fjcore
-    from flipjump.interpreter.fjm_run import IOReadOnEOF
-    from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
+    from flipjump import IOReadOnEOF
     from tests.fj.stream_screen import StreamScreen
 
     r = FjmRunner(Path(fjm_path))
@@ -142,8 +141,8 @@ def measure(fjm_path):
     for st in states:
         feed, nth = m14_feed(st)
         core = fresh()
-        scr = StreamScreen(stdin=feed, n_things=nth)
-        scr.attach_memory(NativeDeviceMemory(core, r.width))
+        scr = StreamScreen(stdin=feed)
+        core.attach_device(scr)
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         hits = walk(pristine, core)
         union |= set(hits)

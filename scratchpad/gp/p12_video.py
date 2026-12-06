@@ -224,8 +224,8 @@ class PalRec(gate.Recording):
         super().__init__(**kw)
         self.pals = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.pals.append(bytes(b for rgb in self.palette for b in rgb))
 
 

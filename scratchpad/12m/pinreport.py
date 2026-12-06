@@ -1,6 +1,6 @@
 """PIN REPORT: in a built binary, are the hottest shared words still PINNED?
 
-WHY. flipjump's blocking pass (BlockPool, flipjump-151 flipjump/assembler/preprocessor.py) gives
+WHY. flipjump's blocking pass (TablePool, flipjump-151 flipjump/assembler/preprocessor.py) gives
 every table dispatched through one word a block and PINS the word -- bakes the block base into it
 -- so a dispatch flips a short index, not a whole address. Which words get a block is decided from
 the whole program's table COUNTS, so a change anywhere can re-roll it: deleting bind_things once
@@ -51,7 +51,7 @@ from common import W, label_dict  # noqa: E402
 from fjmimage import FjmImage  # noqa: E402
 from pool import KNOBS, _tokens, eval_key, load_heat, reconstruct  # noqa: E402
 
-from flipjump.assembler.inner_classes.table_pool import heat_key  # noqa: E402
+from flipjump import heat_key                                     # noqa: E402
 from doomfj import pool_report  # noqa: E402
 
 DEFAULT_HOT = PROFX / "hotwords_blocked27.json"

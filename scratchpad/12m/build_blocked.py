@@ -1,4 +1,4 @@
-"""Build a tier with the assembler's BLOCKING pass on (flipjump-151 `table-placement`, BlockPool).
+"""Build a tier with the assembler's BLOCKING pass on (flipjump-151 `table-placement`, TablePool).
 
 Blocking gives every table dispatched through one jump word a block, so the arm flips an INDEX
 instead of a whole address. FINDINGS BF measured the mechanism at 13.13 -> 8.16 ops per xor, and
@@ -20,16 +20,16 @@ than 20 minutes later.
 
 ONE PASS (2026-10-13). The game tier is in selfreset.ONE_PASS_TIERS: its reset is emitted by LABEL from the
 declarations, so it assembles ONCE (no pass 2). `--one-pass-blocks` removes the counting assembly too: flipjump's
-BlockPool(one_pass=True) (flipjump #369) takes every table it would block out of the op stream as the expansion
+TablePool(one_pass=True) (flipjump #369) takes every table it would block out of the op stream as the expansion
 reaches it and places them all when the expansion ends, sizing the blocks from that same expansion's census. No
 counts cache is read; `--counts-cache` receives the census (pinreport reads it). Given the same counts it makes the
 two-pass binary byte for byte, except where a table gets no block -- it goes to an overflow region after the blocks
-instead of inline (see BlockPool's docstring).
+instead of inline (see TablePool's docstring).
 
 NO PATCHING (flipjump 1.6.0's API, 2026-10-31). This driver used to replace `flipjump.assemble`, wrap the assembler's
-`resolve_pinned` to learn the pin map, subclass BlockPool to record the table sites, and hand the pool a `pin_exclude`
+`resolve_pinned` to learn the pin map, subclass TablePool to record the table sites, and hand the pool a `pin_exclude`
 callback after construction. Now it only says HOW to assemble: `build_wall_renderer(..., assembly=Assembly(
-lzma_preset, pool=<BlockPool's knobs>))`. The build makes a fresh pool per assembly with `pin_all_but` -- the cells the
+lzma_preset, pool=<TablePool's knobs>))`. The build makes a fresh pool per assembly with `pin_all_but` -- the cells the
 program reads raw, which the BUILD names from the emitted program (selfreset.pin_all_but_cells; the byte cells and the
 pointer-read cells, what `--pin-state-cells` always excluded) -- and returns the pools; their `report` says what each
 did: the FINAL pin map (`pinned`), every table's site and address (`table_sites`), the census.
@@ -45,7 +45,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from flipjump.assembler.inner_classes.table_pool import HotSite                      # noqa: E402
+from flipjump import PoolHotSite                                                         # noqa: E402
 from doomfj import pool_report                                          # noqa: E402
 from doomfj.build import Assembly, build_wall_renderer                  # noqa: E402
 from doomfj.config import Config                                        # noqa: E402
@@ -122,13 +122,13 @@ def _save_counts(path, a, frozen):
 
 
 def _pack_kw(a):
-    """BlockPool(pack=True) under --pack-blocks; nothing otherwise (so a flipjump without pack= still builds)"""
+    """TablePool(pack=True) under --pack-blocks; nothing otherwise (so a flipjump without pack= still builds)"""
     return {"pack": True} if getattr(a, "pack_blocks", False) else {}
 
 
 def _preflight(pool, a):
     """Price the layout the one-pass pool placed: its blocks' demand against the pool's capacity (flipjump's
-    BlockPool refuses a pool too small for its blocks, so every group is placed). Reports; does not decide."""
+    TablePool refuses a pool too small for its blocks, so every group is placed). Reports; does not decide."""
     demand = pool_report.demand_bits(pool)
     if getattr(a, "pack_blocks", False):
         print("  PREFLIGHT (--pack-blocks): the packed blocks end %s words past the pool base (the demand below is "
@@ -144,8 +144,8 @@ def _preflight(pool, a):
 
 
 def pool_knobs(a, heat=None) -> dict:
-    """BlockPool's keyword arguments for this command line (build.Assembly.pool). The flags keep their recorded
-    spellings (docs/ship-gate.md 1b): --span-bits is a length from --pool-base (BlockPool's pool_end is the address it
+    """TablePool's keyword arguments for this command line (build.Assembly.pool). The flags keep their recorded
+    spellings (docs/ship-gate.md 1b): --span-bits is a length from --pool-base (TablePool's pool_end is the address it
     ends below), --spread / --spread-min-count / --pin-broken are spread_factor / spread_min_tables /
     pin_incomplete_groups. No pin_all_but: the build names the cells the program reads raw."""
     knobs = {"pool_base": a.pool_base, "pool_end": None if a.span_bits is None else a.pool_base + a.span_bits,
@@ -158,11 +158,11 @@ def pool_knobs(a, heat=None) -> dict:
 
 
 def load_heat(path):
-    """a heatsites.py list (--pin-heat) as BlockPool's `heat` -> (heat, the list's raw bytes)"""
+    """a heatsites.py list (--pin-heat) as TablePool's `heat` -> (heat, the list's raw bytes)"""
     raw = Path(path).read_bytes()
     if str(path).endswith(".gz"):
         raw = gzip.decompress(raw)      # the sha printed is the LIST's, in either form
-    heat = {g: [HotSite(*site) for site in sites] for g, sites in json.loads(raw)["groups"].items()}
+    heat = {g: [PoolHotSite(*site) for site in sites] for g, sites in json.loads(raw)["groups"].items()}
     return heat, raw
 
 
@@ -188,7 +188,7 @@ def report_pins(pool, heat, labels=None):
 
 def write_sites(path, a, pool):
     """--record-sites: every table the pool met, per canonical group, in expansion order -- [site (heat_key), occurrence,
-    slot_ops, address] (flipjump's BlockPool.table_sites; address 0: it stayed in place). heatsites.py names a profile's
+    slot_ops, address] (flipjump's TablePool.table_sites; address 0: it stayed in place). heatsites.py names a profile's
     tables by them."""
     by_group = {}
     for t in pool.table_sites:
@@ -283,17 +283,17 @@ def main(argv=None, labels_out=None):
                          "hot groups and their hot table sites. Every placing pool protects them: a "
                          "hot group keeps its block and its pin (or the build stops), and its hottest "
                          "tables take the cheapest indices of their width. Needs flipjump with "
-                         "BlockPool(heat=).")
+                         "TablePool(heat=).")
     ap.add_argument("--one-pass-blocks", action="store_true",
-                    help="ONE expansion, no counting assembly (flipjump #369, BlockPool(one_pass=True)): the tables wait "
+                    help="ONE expansion, no counting assembly (flipjump #369, TablePool(one_pass=True)): the tables wait "
                          "out of the op stream and the blocks are sized from the same expansion's census. "
                          "--counts-cache is written (the census), never read.")
     ap.add_argument("--pack-blocks", action="store_true",
-                    help="M8 size: BlockPool(pack=True) -- every block keeps its size, alignment and every table's index "
+                    help="M8 size: TablePool(pack=True) -- every block keeps its size, alignment and every table's index "
                          "(so every arm flips what it flips without it), but the space inside it that its own tables "
                          "do not use (bucket tails, the power-of-two round-up, the slots the cheap-index order skips) "
                          "holds other blocks. E1M2 r4's census: spread 1 56.46M -> 33.37M words of pool, spread 2 "
-                         "94.19M -> 64.12M. Needs flipjump with BlockPool(pack=) (branch block-pack).")
+                         "94.19M -> 64.12M. Needs flipjump with TablePool(pack=) (branch block-pack).")
     ap.add_argument("--lzma-preset", type=int, default=SHIP_LZMA_PRESET, choices=range(10), metavar="0-9",
                     help="the .fjm's LZMA preset (flipjump 1.6.0's lzma_preset). This script makes the SHIP builds "
                          "(docs/ship-gate.md 1b), so its default is harness.SHIP_LZMA_PRESET (6, the owner's A10: "
@@ -303,16 +303,16 @@ def main(argv=None, labels_out=None):
     a = ap.parse_args(argv)
     if a.pack_blocks:
         import inspect
-        from flipjump.assembler.preprocessor import BlockPool as _BP
+        from flipjump import TablePool as _BP
         if "pack" not in inspect.signature(_BP.__init__).parameters:
-            ap.error("--pack-blocks needs flipjump with BlockPool(pack=) (the block-pack branch); this one is %s"
+            ap.error("--pack-blocks needs flipjump with TablePool(pack=) (the block-pack branch); this one is %s"
                      % inspect.getfile(_BP))
         if a.evict_by_value:
-            ap.error("--pack-blocks and --evict-by-value are not combined (BlockPool refuses it)")
+            ap.error("--pack-blocks and --evict-by-value are not combined (TablePool refuses it)")
     if not a.one_pass_blocks:
-        ap.error("flipjump's BlockPool is one-pass only: pass --one-pass-blocks")
+        ap.error("flipjump's TablePool is one-pass only: pass --one-pass-blocks")
     if not (a.width_buckets and a.merge_aliases) or a.evict_by_value:
-        ap.error("flipjump's BlockPool always buckets widths and merges aliases, and never evicts: pass "
+        ap.error("flipjump's TablePool always buckets widths and merges aliases, and never evicts: pass "
                  "--width-buckets --merge-aliases, and no --evict-by-value")
     if not a.pin_state_cells:
         ap.error("pass --pin-state-cells: the build leaves unpinned exactly the cells the program reads raw "
@@ -348,7 +348,7 @@ def main(argv=None, labels_out=None):
     for pool in pools:
         stats, census = pool_report.stats(pool), pool.merged_census()
         print("  one pass: %s tables deferred; the census: %s groups, %s tables; "
-              "%s declined (too wide for any slot)"
+              "%s declined (too wide for any slot, and no room left for them)"
               % (format(stats["moved"], ","), format(len(census), ","),
                  format(sum(sum(widths.values()) for widths in census.values()), ","),
                  format(stats["declined"], ",")), flush=True)
@@ -364,9 +364,10 @@ def main(argv=None, labels_out=None):
     print("assemblies: %d; blocked per assembly: %s"
           % (len(pools), ", ".join(format(pool_report.stats(q)["in_blocks"], ",") for q in pools)), flush=True)
     stats = pool_report.stats(last)
-    print("declined (too wide for any slot): %s" % format(stats["declined"], ","), flush=True)
+    print("declined (too wide for any slot, and no room left for them): %s" % format(stats["declined"], ","),
+          flush=True)
     # BROKEN GROUPS is the number that matters, not the decline count: `pinned_words` excludes a
-    # broken group ENTIRELY, so one declined table un-pins every sibling table in its group.
+    # broken group ENTIRELY, so one too-wide table un-pins every sibling table in its group.
     print("broken groups: %s of %s (these lose their pin for ALL their tables)"
           % (format(len(pool_report.broken_groups(last)), ","), format(len(last.blocks), ",")), flush=True)
     if last.unpins:

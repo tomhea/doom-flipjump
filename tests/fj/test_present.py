@@ -4,10 +4,9 @@ captured output must be exactly the bytes screenwire -- the repo's one copy of t
 same command. And the device itself must accept a whole boot + frame the calls print (a stream the API refuses would
 raise there), which is the check that screenwire and the device agree.
 
-`test_draw_collines_and_end_frame` is the proof of FJ_END_FRAME's used_bits: `screen.end_frame W, 0` after a
+`test_draw_collines_and_end_frame` is the proof of FJ_END_FRAME's used_bits: `stl.screen.end_frame W, 0` after a
 draw_collines prints END_CMD and present as whole bytes (FRAME_TAIL), the bytes the frame tail always printed."""
 import flipjump as fj
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj import screenwire as SW
 from doomfj.config import Config
@@ -55,6 +54,13 @@ def test_window_chrome_commands(tmp_path):
          SW.set_window_title(title) + SW.set_max_fps(35) + SW.set_window_icon(2, 1, [7, 0]))
 
 
+def test_message_header_command(tmp_path):
+    """message_header prints the command and the length; the bytes after it are the program's own"""
+    _run(tmp_path, "message", [SW.fj_message_header(3), "stl.output_char 31", "stl.output_char 0",
+                               "stl.output_char 200", SW.fj_message_header(0), SW.fj_message_header(300)],
+         SW.message(bytes([31, 0, 200])) + SW.message(b"") + SW.message(bytes(300))[:-300])
+
+
 def test_the_device_accepts_a_boot_and_a_frame_the_macros_print(tmp_path):
     """the calls' stream through the REAL device: init, a palette, the chrome, one column, end_frame -- presented"""
     c = Config()
@@ -67,9 +73,9 @@ def test_the_device_accepts_a_boot_and_a_frame_the_macros_print(tmp_path):
     src = tmp_path / "boot.fj"
     src.write_text("stl.startup_and_init_all\n" + "\n".join(body) + "\nstl.loop\n", encoding="utf-8")
     out = tmp_path / "boot.fjm"
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
-    screen = InMemoryScreen()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
+    screen = fj.InMemoryScreen()
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     assert screen.frame_count == 2 and screen.max_fps == 35
     want = [0] * (c.W * c.H)
     for y in range(c.H):

@@ -23,8 +23,7 @@ from doomfj.fixedpoint import _signed                                     # noqa
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import IOReadOnEOF                                               # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                # noqa: E402
 
 mw = WadFile.from_path(str(ROOT / "tests/fixtures/freedoom_e1m1.wad"))
@@ -87,8 +86,8 @@ for vx, vy, va in VPS:
         core.add_segment(seg, n)
     for start, vals in runner._runs:
         core.set_words(start, vals)
-    scr = Tap(stdin=encode_feed(vx << 16, vy << 16, va, 0) + tail, n_things=len(rt))
-    scr.attach_memory(NativeDeviceMemory(core, runner.width))
+    scr = Tap(stdin=encode_feed(vx << 16, vy << 16, va, 0) + tail)
+    core.attach_device(scr)
     core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     data = bytes(scr.tap)
     del core, scr

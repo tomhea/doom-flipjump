@@ -54,7 +54,6 @@ sys.path.insert(0, str(HERE))
 import plib                                                                  # noqa: E402
 
 import flipjump as fj                                                        # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO                  # noqa: E402
 
 H = plib.H
 FJ_FILES = [s.name for s in plib.SRC]
@@ -219,11 +218,11 @@ def run(text, srcs, name, tmp):
     prog = tmp / (name + ".fj")
     prog.write_text(text, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=plib.W, print_time=False)
-    io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
-    cause = str(term.termination_cause)
-    if "loop" not in cause.lower():                  # a crashed run ends early: never a result
+    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=plib.W, show_progress=False)
+    io = fj.FixedIO(b"")
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
+    cause = term.termination_cause
+    if cause != fj.TerminationCause.Looping:         # a crashed run ends early: never a result
         return None, "%s after %d ops" % (cause, term.op_counter)
     return plib.decode(io.get_output(allow_incomplete_output=True)), term.op_counter
 

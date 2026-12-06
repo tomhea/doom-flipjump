@@ -19,8 +19,8 @@ Two measured metrics, and nothing else is the success criterion:
 THE DEVICE IS NOT INVENTED HERE. An earlier draft guessed
 `flipjump.interpreter.io_devices.pc_io.PcIO` with `key_script=`/`frame_limit=` kwargs; that module
 does not exist and the import was a `ModuleNotFoundError`. The real composition -- the one
-`fj --io pc` builds, and therefore the one a human runs -- is `Recording`/`Stopper`/`PcIO`/
-`NativeDeviceMemory` in `scratchpad/m2_std_gate.py:run_fj`, and this file IMPORTS it rather than
+`fj --io pc` builds, and therefore the one a human runs -- is `Recording`/`Stopper`/`PcIO` on the
+engine's memory in `scratchpad/m2_std_gate.py:run_fj`, and this file IMPORTS it rather than
 re-deriving it. If the device changes, both move together.
 
 WHY THE MENU IS SUBTRACTED. The binary boots into the menu, so a run is `MENU_FRAMES` near-free

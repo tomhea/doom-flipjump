@@ -22,15 +22,16 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
+from doomfj import screenwire as SW
 from doomfj.config import Config
 from doomfj.harness import W
 from doomfj.lut_generator import generate_trig_idioms_fj
 from doomfj.reference_model import ReferenceModel, SimState
-from doomfj.wall_renderer import _state_wire_lines
-from doomfj.wireformat import (MAGIC, STATE_BYTES, STATE_CMD, decode_state, encode_feed,
-                               keys_dict)
+from doomfj.wall_renderer import _bindings_echo_lines, _state_wire_lines
+from doomfj.wireformat import (BINDING_OUT_BYTES, MAGIC, STATE_BYTES, STATE_TAG, decode_message,
+                               encode_feed, keys_dict)
+from tests.fj.stream_screen import StreamScreen
 
 SRC = [Path("src/fj") / f for f in ("stream_render.fj",)]
 CFG = Config()
@@ -64,7 +65,7 @@ def _assemble(tmp_path, sim: bool) -> Path:
     out = tmp_path / f"wire{'_sim' if sim else ''}.fjm"
     consts = CFG.emit_fj_consts(tmp_path / "fj_consts.fj")     # the screen calls read W/H
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     return out
 
 
@@ -79,16 +80,23 @@ def sim_fjm(tmp_path_factory):
 
 
 def _run(fjm: Path, feed: bytes) -> bytes:
-    io = FixedIO(feed)
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True)
+
+
+# the state's echo is ONE SCREEN MESSAGE: the message command and its length, then the tag byte and the block
+STATE_MESSAGE_HEAD = SW.message(bytes(1 + STATE_BYTES))[:-(1 + STATE_BYTES)]
+STATE_MESSAGE_BYTES = len(STATE_MESSAGE_HEAD) + 1 + STATE_BYTES
 
 
 def _parse(out: bytes):
     """(state, vx, vy, keys) out of the program's output."""
-    assert out[0] == STATE_CMD, f"first byte {out[0]:#x} is not STATE_CMD"
-    state = decode_state(out[1:1 + STATE_BYTES])
-    vx_s, vy_s, keys_s = out[1 + STATE_BYTES:].decode("ascii").split("\n")[:3]
+    head, message = out[:len(STATE_MESSAGE_HEAD)], out[len(STATE_MESSAGE_HEAD):STATE_MESSAGE_BYTES]
+    assert head == STATE_MESSAGE_HEAD, f"the output starts {head.hex()}, not the state message's header"
+    tag, state = decode_message(message)
+    assert tag == STATE_TAG, f"the message's tag {tag:#x} is not STATE_TAG"
+    vx_s, vy_s, keys_s = out[STATE_MESSAGE_BYTES:].decode("ascii").split("\n")[:3]
     return state, int(vx_s, 16), int(vy_s, 16), int(keys_s, 16)
 
 
@@ -139,7 +147,50 @@ def test_the_good_magic_byte_is_the_one_the_wire_module_defines(wire_fjm):
     """R9-ish: the test above only proves rejection. This proves the accepted byte is MAGIC and not
     some other value the emitter happens to bake -- i.e. that the two halves agree."""
     out = _run(wire_fjm, bytes([MAGIC]) + b"\x00" * 13)
-    assert out[0] == STATE_CMD and out != b"!"
+    assert out[:STATE_MESSAGE_BYTES] == STATE_MESSAGE_HEAD + bytes([STATE_TAG]) + bytes(STATE_BYTES)
+
+
+# ── the host channel, under the real device ────────────────────────────────────────────────────
+
+# a thing's slot is 16 nibbles and its binding is the low 8 of them: the high 8 here must not reach the wire
+SLOTS = [0xA1B2C3D412345678, 0x0F0E0D0C00000000, 0x55555555FFFFFFFF, 0x00000000000002A7, 0x99999999DEADBEEF]
+
+
+def _host_channel_fjm(tmp_path, slots) -> Path:
+    """the state wire, then the bindings' echo of `slots` -- THE EMITTER'S OWN TEXT of both -- and nothing else on
+    the output, so flipjump's screen can read it"""
+    src = tmp_path / f"host{len(slots)}.fj"
+    src.write_text("\n".join([
+        "stl.startup_and_init_all",
+        *_state_wire_lines(sim=False),
+        *_bindings_echo_lines(len(slots)),
+        "stl.loop",
+        "bad:", "stl.output_char 0x21", "stl.loop",
+        "wmagic: hex.vec 2", "pkeys: hex.vec 2",
+        "viewx: hex.vec 8", "viewy: hex.vec 8", "viewangle: hex.vec 8",
+        "vx: hex.vec 10", "vy: hex.vec 10",
+        "thss_rt:", *(f"hex.vec 16, {slot:#x}" for slot in slots),
+    ]) + "\n", encoding="utf-8")
+    out = tmp_path / f"host{len(slots)}.fjm"
+    consts = CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
+    fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
+                out, memory_width=W, show_progress=False)
+    return out
+
+
+@pytest.mark.parametrize("slots", [SLOTS, SLOTS[:1], []], ids=["5 things", "1 thing", "no things"])
+def test_the_screen_reads_the_state_and_the_bindings_as_its_messages(tmp_path, slots):
+    """⚠ THE TWO ECHOES ON THE DEVICE THE HOSTED GATES USE. flipjump's screen must take each as one whole message
+    (its header's length is the block's, to the byte: a short one leaves block bytes to be read as commands, a
+    long one swallows what follows or ends the run inside the message -- the device refuses all three), and the
+    harness must decode from them the state that was fed and each slot's low 4 bytes."""
+    vx, vy, va, keys = VIEWPOINTS[1]
+    dev = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, keys))
+    fj.run(_host_channel_fjm(tmp_path, slots), io_device=dev, show_progress=False, print_termination=False)
+    assert [len(message) for message in dev.messages] == [1 + STATE_BYTES, 1 + BINDING_OUT_BYTES * len(slots)]
+    assert dev.state == (vx << 16, vy << 16, va)
+    assert dev.bindings == [slot & 0xFFFFFFFF for slot in slots]
+    assert dev.frame_count == 0 and dev.width == 0, "the echoes drew or set up something"
 
 
 # ── M14-c: the player sim ──────────────────────────────────────────────────────────────────────

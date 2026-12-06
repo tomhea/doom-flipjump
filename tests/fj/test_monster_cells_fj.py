@@ -25,7 +25,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj.collision import (COLLISION_STATE_DECLS, MON_CELL_DECLS, generate_point_location_fj,
@@ -131,7 +130,7 @@ def _assemble(tmp, lvl, text, root, name, seed=None):
     out = tmp / ("%s.fjm" % name)
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), SIM.resolve(), src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     return out
 
 
@@ -222,8 +221,8 @@ def _run(fjm, lvl, samples, things=False):
         feed += _nib_bytes(bars, nb) + _nib_bytes(don, max(2, nv) if nv else 2)
         want.append((v == OK, fz if v == OK else None, leaf))
         verdicts.append(v)
-    io = FixedIO(feed + bytes([0]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed + bytes([0]))
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     out = io.get_output(allow_incomplete_output=True).decode().split("\n")
     got = []
     for k in range(len(samples)):

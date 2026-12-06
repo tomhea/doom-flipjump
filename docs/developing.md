@@ -16,7 +16,7 @@ pass). Until 1.6.0 is on PyPI, install it from the commit this branch is built
 and tested on (the CI pins the same one):
 
 ```bash
-pip install "flipjump[io] @ git+https://github.com/tomhea/flipjump@7a49ef12865e94f265199b00d75285b68242b0cb"
+pip install "flipjump[io] @ git+https://github.com/tomhea/flipjump@e2ea54c1222e49ba26154550ef8897340521ed9f"
 ```
 
 ## Smoke test, tests

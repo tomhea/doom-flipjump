@@ -35,8 +35,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                          # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -53,8 +52,8 @@ class MF(StreamScreen):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
 
 
@@ -102,8 +101,8 @@ def host_restore_path():
     frames = []
     for v in CH:
         core = image(R_OLD)                       # <- THE ~52 ms whole-image restore
-        scr = MF(stdin=wire(*v), n_things=len(RT))
-        scr.attach_memory(NativeDeviceMemory(core, R_OLD.width))
+        scr = MF(stdin=wire(*v))
+        core.attach_device(scr)
         core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         frames += scr.frames
         del core, scr
@@ -114,8 +113,8 @@ def loop_path():
     """M1: load the image ONCE, run every frame in a single execution."""
     w0, c0 = time.perf_counter(), time.process_time()
     core = image(R_NEW)
-    scr = MF(stdin=b"".join(wire(*v) for v in CH), n_things=len(RT))
-    scr.attach_memory(NativeDeviceMemory(core, R_NEW.width))
+    scr = MF(stdin=b"".join(wire(*v) for v in CH))
+    core.attach_device(scr)
     core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     fr = list(scr.frames)
     del core, scr

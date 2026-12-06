@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from flipjump.fjm import fjm_reader          # noqa: E402
+from flipjump import read_fjm_header        # noqa: E402
 
 
 def human(n):
@@ -39,9 +39,7 @@ def main():
     assert wpu == 1, "need word granularity"
     counts = memoryview(raw)[16:].cast("I")
 
-    r = fjm_reader.Reader(fjm_path)
-    segs = sorted((s.segment_start, s.segment_length) for s in r.memory_segments)
-    r.memory = {}
+    segs = sorted((start, length) for start, length, _data_start, _data_length in read_fjm_header(fjm_path).segments)
     big = max(segs, key=lambda al: al[1])
     lo, hi = big[0], big[0] + big[1]
     print("the giant segment : start %s, %s words" % (human(lo), human(big[1])))

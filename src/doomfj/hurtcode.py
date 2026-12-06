@@ -42,8 +42,8 @@ weaponcode's `ammobcd` (the same digits table the ammo uses).
 THE TIC (`hp_tic`, the player phase, after the weapon): damagecount -= 1 when not 0 (combat._player_phase and
 _death_think both run it).
 
-THE PALETTE (`pal_lines`, after the tic and BEFORE `screen.draw_collines` -- never inside the record
-stream): palidx[p_dc] against `pal_cur`; only on a change `screen.select_palette <k>` and pal_cur = k.
+THE PALETTE (`pal_lines`, after the tic and BEFORE `stl.screen.draw_collines_header` -- never inside the record
+stream): palidx[p_dc] against `pal_cur`; only on a change `stl.screen.select_palette <k>` and pal_cur = k.
 `pal_menu_lines`: a menu frame forces palette 0 (again only when pal_cur is not 0). ⚠ The change-only test holds
 only if nothing else re-selects the palette per frame: `init_screen` starts the device over (picture, palettes, slot
 0 selected), so it and the boot's palette definitions run ONCE, from the entry part (wall_renderer's `_boot_screen`),
@@ -413,7 +413,7 @@ def hp_bar_lines() -> List[str]:
 
 
 def pal_lines(loot: bool = False, suit: bool = False) -> List[str]:
-    """the frame's palette: palidx[p_dc]; only a change sends `screen.select_palette <k>`. `loot` (M7 P6, the
+    """the frame's palette: palidx[p_dc]; only a change sends `stl.screen.select_palette <k>`. `loot` (M7 P6, the
     "full" player): ST_doPaletteStuff with berserk and the bonus -- the red one is the larger of palidx[p_dc] and
     berserk's (`berserk_red`, by p_str's nibbles 2 and 3), else the gold bonpal[p_bc]. M8 C6 (`suit`, a map holding
     the radiation suit: doomfj.powercode.pal_lines): else RADIATIONPAL while `p_rad` shows (PLAYPAL 13)."""
@@ -463,7 +463,7 @@ def hurt_parts(w, *, sprite_wad, boot_wad=None, loot: bool = False, knock: bool 
       * `leaves`: dp_go -- a leaf (every path frets), placed where nothing falls in;
       * `tic`: the damagecount fade, right after the weapon tic (weaponcode's `wp_end`);
       * `bar`: hp_bar, after the monsters' tic (the damage), anywhere before the bar is drawn;
-      * `palette`: after the tic, before `screen.draw_collines`; `menu_palette`: in the menu block;
+      * `palette`: after the tic, before `stl.screen.draw_collines_header`; `menu_palette`: in the menu block;
       * `restart`: NEW GAME's values; `persist`: the cells the M1 reset must leave alone.
     `loot` (M7 P6, lootcode.LOOT_PLAYER_MODES): the palette with berserk and the bonus (pal_bk, bonpal, PLAYPAL 9..12);
     the program must then hold lootcode's p_str and p_bc. `knock` (M7 P8a, world.knockback_on): dp_go thrusts

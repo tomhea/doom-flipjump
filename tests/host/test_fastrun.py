@@ -15,7 +15,7 @@ WHAT BREAKS IN THE SHIPPED PROGRAM IF THESE STOP HOLDING:
   negative control: the forged program run twice on one un-reset core returns the SAME op count and
   DIFFERENT bytes -- the failure is invisible to an op-count gate, which is exactly why the restore
   needs a test of its own.
-* `attach_memory` happens AFTER the restore, with a fresh NativeDeviceMemory carrying the FILE's
+* `attach_memory` happens AFTER the restore, with a fresh device memory carrying the FILE's
   width.  ScreenIO/StreamScreen read pixels through that adapter: attaching before the restore (or
   keeping a stale adapter) hands the present layer last frame's memory -- a torn frame at an
   identical op count -- and a wrong width mis-decodes every packed data-byte.
@@ -23,31 +23,25 @@ WHAT BREAKS IN THE SHIPPED PROGRAM IF THESE STOP HOLDING:
   to branch on it").  The fallback must keep `flat_max_words` and must stay SILENT: the gates parse
   stdout, and `flipjump.run` prints a termination summary unless told not to.
 * The contiguous-run coalescing is the only real logic in the module.  It must reproduce
-  `fjm_reader.Reader.memory` exactly AND stay maximal: a degenerate one-run-per-word coalescer is
+  `flipjump.read_fjm_memory` exactly AND stay maximal: a degenerate one-run-per-word coalescer is
   byte-identical and op-count-identical, so only the run SHAPE catches it -- and that is ~6.36M
   `set_words` calls per frame on E1M1, i.e. the cost the class exists to remove.
 * `_segments` / `_runs` / `width` / `flat_max_words` are a CROSS-FILE contract (CLAUDE.md rule 5):
   tests/fj/test_m1_reset.py's `run_clear` reaches into all four to build its own core.
-* CR-2026-08: `self._mem.memory = {}` must run on BOTH paths.  It used to sit inside the
-  `if self.native:` block, leaking the parsed int->int dict (~350 MB on E1M1) for the whole session
-  whenever the fallback was taken -- invisible in any output, fatal on the memory-bound box that
-  CLAUDE.md rule 1 is about.
+* CR-2026-08: the runner keeps no {address: word} dict, on EITHER path.  The fallback used to keep
+  the parsed int->int dict (~350 MB on E1M1) for the whole session -- invisible in any output,
+  fatal on the memory-bound box that CLAUDE.md rule 1 is about.
 
-COST: every program here is a hand-forged .fjm of a few dozen words, so nothing assembles and
-nothing builds.  The flat window is pinned to TEST_FLAT_WORDS on every runner that is actually RUN
+COST: every program here is a few dozen hand-forged words, assembled without the stl in a few
+milliseconds, so nothing builds.  The flat window is pinned to TEST_FLAT_WORDS on every runner that is actually RUN
 -- never the config default, which is 2^27 words and would allocate a 1 GB flat image per core.
 """
+import struct
 from pathlib import Path
 
 import pytest
 
 import flipjump as fj
-from flipjump.fjm import fjm_reader, fjm_writer
-from flipjump.fjm.fjm_consts import FJMVersion
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-from flipjump.utils.exceptions import FlipJumpReadFjmException
 
 import doomfj.fastrun as fastrun
 from doomfj.config import RENDER_FLAT_MAX_WORDS
@@ -122,14 +116,33 @@ def _forge(width: int, byte: int = OUT_BYTE, self_modifying: bool = False):
 def _write_fjm(path: Path, width: int, segments) -> Path:
     """Write a .fjm from (segment_start, segment_length, data_words) triples, in file order.
 
-    NormalVersion keeps the jump words literal -- the relative-jump versions rewrite them on the
-    way out and back -- so the forged word list IS what fjm_reader.Reader hands back."""
-    writer = fjm_writer.Writer(Path(path), width, FJMVersion.NormalVersion)
+    Each triple is assembled as `segment`, its words as literal `flip;jump` ops, and `reserve` for
+    the zero words past its data. NormalVersion keeps the jump words literal -- the relative-jump
+    versions rewrite them on the way out and back -- so the forged word list IS what
+    flipjump.read_fjm_memory hands back."""
+    lines = []
     for start, length, data in segments:
         data = list(data)
-        writer.add_segment(start, length, writer.add_data(data), len(data))
-    writer.write_to_file()
+        lines.append(f"segment {start * width}")
+        lines += [f"{flip};{jump}" for flip, jump in zip(data[0::2], data[1::2])]
+        if length > len(data):
+            lines.append(f"reserve {(length - len(data)) * width}")
+    source = Path(path).with_suffix(".fj")
+    source.write_text("\n".join(lines) + "\n")
+    fj.assemble([source], Path(path), memory_width=width, use_stl=False,
+                fjm_version=fj.FJMVersion.NormalVersion, show_progress=False)
     return Path(path)
+
+
+def _move_the_segment(path: Path, old, new) -> None:
+    """Rewrite the one segment entry of a NormalVersion .fjm (start, length, data_start,
+    data_length, each a little-endian 64-bit word): flipjump assembles no program without an op at
+    address 0, so such a file is made from an assembled one."""
+    raw = path.read_bytes()
+    entry = struct.pack("<4Q", *old)
+    assert raw.count(entry) == 1
+    path.write_bytes(raw.replace(entry, struct.pack("<4Q", *new)))
+    assert fj.read_fjm_header(path).segments == [new]
 
 
 def _hello_fjm(tmp_path, width: int = 32, self_modifying: bool = False, name: str = "hello") -> Path:
@@ -140,8 +153,8 @@ def _hello_fjm(tmp_path, width: int = 32, self_modifying: bool = False, name: st
 # The multi-segment fixture's shape, kept next to the reason each part is there.
 GAP_START = 100          # a detached data segment, so the coalescer must break the run here
 PAD_START = 200
-PAD_WORDS = 1400         # 1398 zero-pad words -- past the Reader's 1000-word dict threshold, so
-                         # they live in zeros_boundaries and NEVER in Reader.memory
+PAD_WORDS = 1400         # 1398 words of zero padding: long enough that flipjump leaves them out of
+                         # the file's words (test_runs_reconstruct_the_files_words_exactly checks it)
 
 
 def _multi_segment_fjm(tmp_path, width: int = 32):
@@ -160,15 +173,15 @@ def _multi_segment_fjm(tmp_path, width: int = 32):
 # --------------------------------------------------------------------------- driving them
 
 def _run(runner) -> tuple:
-    io = FixedIO(b"")
+    io = fj.FixedIO(b"")
     ops = runner.run(io)
     return ops, io.get_output()
 
 
 def _reference(path: Path, flat_max_words: int = TEST_FLAT_WORDS) -> tuple:
     """What `flipjump.run` -- the one-shot API FjmRunner replaces -- makes of the same file."""
-    io = FixedIO(b"")
-    stats = fj.run(path, io_device=io, print_time=False, print_termination=False,
+    io = fj.FixedIO(b"")
+    stats = fj.run(path, io_device=io, show_progress=False, print_termination=False,
                    flat_max_words=flat_max_words)
     return stats.op_counter, io.get_output()
 
@@ -190,13 +203,13 @@ def test_run_mirrors_flipjump_run(tmp_path):
 
 
 def test_width_comes_from_the_file_not_a_baked_32(tmp_path):
-    """`width` feeds both `_fjcore.Memory(...)` and `NativeDeviceMemory(core, width)` -- the latter
-    is how the present layer decodes packed data-bytes. A baked 32 does not raise on a w=16 file,
+    """`width` is the width of the engine's memory, and so of the device memory a device is attached
+    -- which is how the present layer decodes packed data-bytes. A baked 32 does not raise on a w=16 file,
     it runs a mis-decoded program to completion, so the w=16 leg RUNNING CORRECTLY is the pin."""
     for width in (16, 32):
         path = _hello_fjm(tmp_path, width=width)
         runner = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
-        assert runner.width == width == fjm_reader.Reader(path).memory_width
+        assert runner.width == width == fj.read_fjm_header(path).memory_width
         assert _run(runner) == _reference(path), f"w={width} ran a different program"
 
 
@@ -235,10 +248,10 @@ def test_reusing_a_dirty_core_changes_the_bytes_not_the_op_count(tmp_path):
 
     got = []
     for _ in range(2):                       # deliberately NOT restoring between the two
-        io = FixedIO(b"")
-        io.attach_memory(NativeDeviceMemory(core, runner.width))
+        io = fj.FixedIO(b"")
+        core.attach_device(io)
         _cause, ops, _err, _last, _paused = core.run(
-            io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)
+            io.read_bit, io.write_bit, fj.IOReadOnEOF, last_ops_length=0)
         got.append((ops, io.get_output()))
 
     assert got[0] == want, "rebuilding from _segments/_runs must reproduce the program"
@@ -255,20 +268,19 @@ def test_attach_memory_is_fresh_after_the_restore_on_every_run(tmp_path):
     path = _hello_fjm(tmp_path, self_modifying=True, name="selfmod")
     pristine_word = 2 * 32                   # what SELF_MOD_OUT_WORD holds before the program runs
 
-    class _Spy(FixedIO):
+    class _Spy(fj.FixedIO):
         def __init__(self):
             super().__init__(b"")
             self.attached = []
 
         def attach_memory(self, device_memory):
-            self.attached.append((type(device_memory), device_memory.memory_width,
-                                  device_memory.read_word(SELF_MOD_OUT_WORD)))
+            self.attached.append((device_memory.memory_width, device_memory.read_word(SELF_MOD_OUT_WORD)))
 
     runner = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
     for attempt in range(2):
         spy = _Spy()
         runner.run(spy)
-        assert spy.attached == [(NativeDeviceMemory, runner.width, pristine_word)], \
+        assert spy.attached == [(runner.width, pristine_word)], \
             f"run {attempt}: adapter attached late, stale, or at the wrong width"
         assert spy.get_output() == bytes([OUT_BYTE])
 
@@ -279,7 +291,7 @@ def test_fallback_path_matches_native_and_prints_nothing(tmp_path, monkeypatch, 
     """With the native engine reported absent, `run()` must still return the same op count and the
     same bytes -- `.native` is a reporting flag, never a behavioural one.
 
-    The silence half pins `print_time=False, print_termination=False`: `flipjump.run` defaults to
+    The silence half pins `show_progress=False, print_termination=False`: `flipjump.run` defaults to
     printing a termination summary, and this repo's gates parse stdout.
 
     The window half pins that each runner hands `fj.run` ITS OWN `flat_max_words`. Nothing
@@ -311,6 +323,9 @@ def test_fallback_path_matches_native_and_prints_nothing(tmp_path, monkeypatch, 
             self.calls.append(kwargs)
             return fj.run(*args, **kwargs)
 
+        def __getattr__(self, name):             # everything else is flipjump's own
+            return getattr(fj, name)
+
     spy = _SpyFj()
     monkeypatch.setattr(fastrun, "fj", spy)
 
@@ -333,24 +348,25 @@ def test_fallback_path_matches_native_and_prints_nothing(tmp_path, monkeypatch, 
 # --------------------------------------------------------------------------- the coalescer
 
 @native_only
-def test_runs_reconstruct_the_reader_memory_exactly(tmp_path):
-    """Expanding `_runs` back to {address: word} must equal `fjm_reader.Reader(path).memory`.
+def test_runs_reconstruct_the_files_words_exactly(tmp_path):
+    """Expanding `_runs` back to {address: word} must equal `flipjump.read_fjm_memory(path)`.
 
     This is the assertion that bites: a dropped tail run (the trailing `if start is not None`) or an
     off-by-one in `nxt` can still yield the right op count, because the core zero-fills whatever the
-    segment covers. The zero-padded segment is here on purpose -- the Reader keeps those words in
-    `zeros_boundaries`, never in `memory`, so they must come from `core.add_segment` instead."""
+    segment covers. The zero-padded segment is here on purpose -- flipjump leaves that padding out of
+    the words it reads, so no run carries it and it must come from `core.add_segment` instead."""
     path, _blocks = _multi_segment_fjm(tmp_path)
     runner = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
 
-    fresh = fjm_reader.Reader(path)
-    assert fresh.zeros_boundaries, "fixture no longer exercises the zeros_boundaries case"
-    assert fresh.memory, "fixture parsed to nothing, so the mirror below would be vacuous"
+    fresh = fj.read_fjm_memory(path)
+    assert fresh, "fixture parsed to nothing, so the mirror below would be vacuous"
+    assert sum(len(vals) for _start, vals in runner._runs) < sum(length for _start, length in runner._segments), \
+        "fixture no longer has padding that no run carries"
 
     rebuilt = {start + i: value
                for start, vals in runner._runs
                for i, value in enumerate(vals)}
-    assert rebuilt == fresh.memory
+    assert rebuilt == fresh
 
 
 @native_only
@@ -367,16 +383,17 @@ def test_runs_are_maximal_disjoint_and_ascending(tmp_path):
 
 
 @native_only
-def test_segments_mirror_the_reader_memory_segments(tmp_path):
+def test_segments_mirror_the_files_segments(tmp_path):
     """`_segments` is (segment_start, segment_length) pairs in FILE order, one per segment -- the
     tuple shape tests/fj/test_m1_reset.py::run_clear feeds straight into `core.add_segment`. A
     dropped or reordered segment leaves the program garbage-reading mid-frame."""
     path, blocks = _multi_segment_fjm(tmp_path)
     runner = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
 
-    fresh = fjm_reader.Reader(path)
-    assert runner._segments == [(s.segment_start, s.segment_length) for s in fresh.memory_segments]
-    assert len(runner._segments) == len(blocks)
+    header = fj.read_fjm_header(path)
+    assert runner._segments == [(start, length) for start, length, _data_start, _data_length in header.segments]
+    assert [start for start, _length in runner._segments] == [start for start, _length in blocks]
+    assert runner._segments[-1] == (PAD_START, PAD_WORDS)
     assert _run(runner) == _reference(path), "the mirrored segments must still run the program"
 
 
@@ -458,23 +475,26 @@ def test_flat_max_words_defaults_to_the_render_ssot(tmp_path):
 # ----------------------------------------------------------------- construction-time obligations
 
 def test_parsed_memory_dict_is_released_on_both_paths(tmp_path, monkeypatch):
-    """THE named regression, CR-2026-08: the `self._mem.memory = {}` release used to sit inside the
-    `if self.native:` block, so every fallback construction kept the parsed int->int dict (~350 MB
-    on E1M1) alive for the session. Invisible in any output; fatal on the box rule 1 is about."""
+    """THE named regression, CR-2026-08: every fallback construction used to keep the parsed int->int
+    dict (~350 MB on E1M1) alive for the session. Invisible in any output; fatal on the box rule 1 is
+    about. So a runner holds no dict at all: its words are `_runs`, or nothing (the fallback)."""
     path = _hello_fjm(tmp_path)
-    assert fjm_reader.Reader(path).memory, "the fixture must have words to leak in the first place"
+    assert fj.read_fjm_memory(path), "the fixture must have words to leak in the first place"
+
+    def held_dicts(runner):
+        return [name for name, value in vars(runner).items() if isinstance(value, dict)]
 
     native = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
-    assert native._mem.memory == {}
+    assert held_dicts(native) == []
 
     monkeypatch.setattr(fastrun, "is_native_engine_active", lambda: False)
     fallback = FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)
     assert fallback.native is False
-    assert fallback._mem.memory == {}
+    assert held_dicts(fallback) == [] and fallback._runs == []
 
 
 @pytest.mark.parametrize("kind, expected", [("missing", FileNotFoundError),
-                                            ("garbage", FlipJumpReadFjmException)])
+                                            ("garbage", fj.FlipJumpException)])
 def test_a_bad_fjm_path_fails_loudly_at_construction(tmp_path, kind, expected):
     """A gate pointed at a stale or absent build path must say so, not half-build a runner that
     raises a TypeError/AttributeError somewhere downstream."""
@@ -492,6 +512,7 @@ def test_a_program_without_a_first_op_is_rejected_at_construction(tmp_path):
     "this build has no entry op" into "run garbage from address 0" -- the failure mode the
     flipjump-side message was written for -- and turns it up at RUN time, not load time."""
     data = _forge(32)
-    path = _write_fjm(tmp_path / "noentry.fjm", 32, [(4, len(data), data)])
-    with pytest.raises(FlipJumpReadFjmException):
+    path = _write_fjm(tmp_path / "noentry.fjm", 32, [(0, len(data), data)])
+    _move_the_segment(path, (0, len(data), 0, len(data)), (4, len(data), 0, len(data)))
+    with pytest.raises(fj.FlipJumpException):
         FjmRunner(path, flat_max_words=TEST_FLAT_WORDS)

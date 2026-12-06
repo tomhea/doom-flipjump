@@ -43,9 +43,8 @@ print(f"{len(G.VIS)} vanishable baked slots; baked things = "
 
 
 def run(st, hidden=()):
-    scr = StreamScreen(stdin=G.feed(st, 0, bindings=G.SPAWN_BINDINGS, hidden=hidden),
-                       n_things=len(G.RT))
-    term = fj.run(str(FJM), io_device=scr, print_time=False, print_termination=False,
+    scr = StreamScreen(stdin=G.feed(st, 0, bindings=G.SPAWN_BINDINGS, hidden=hidden))
+    term = fj.run(str(FJM), io_device=scr, show_progress=False, print_termination=False,
                   flat_max_words=1 << 26)
     return bytes(scr.pixel_indices), term.op_counter
 

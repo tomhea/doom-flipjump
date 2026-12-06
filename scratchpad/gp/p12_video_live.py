@@ -18,18 +18,7 @@ import gamespeed as GS  # noqa: E402
 import m2_std_gate as gate  # noqa: E402
 import p12_video as V  # noqa: E402
 import probe as P  # noqa: E402
-from flipjump.interpreter.io_devices import KeyboardIO as KIO  # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent  # noqa: E402
-
-LIVE = {}
-
-
-class LiveSource(KIO.ScriptedKeyEventSource):
-    """the scripted source, registered so the frame-start hook can append the frame's events"""
-
-    def __init__(self, events):
-        super().__init__(events)
-        LIVE["src"] = self
+from flipjump import KeyEvent, ScriptedKeyEventSource                                    # noqa: E402
 
 
 def signed(v):
@@ -176,6 +165,9 @@ def main():
         table = P.LabelTable.load(Path(args.labels), {c.label for c in specs.values()})
         gb = P.GameBinary(Path(args.fjm))
         p = P.Probe(specs, table, gb.width)
+        from doomfj import gamedata as gd
+        skill = {"easy": gd.SK_EASY, "medium": gd.SK_MEDIUM, "hard": gd.SK_HARD}[args.skill]
+        src = ScriptedKeyEventSource(gate.menu_exit_events(skill))      # `start` adds each frame's events to it
         t0 = time.time()
 
         def start(pr, f):
@@ -183,7 +175,6 @@ def main():
                 return
             c = pr.read_cells(cells)
             kd = {k for k, v in decide(f - mf, c).items() if v}
-            src = LIVE["src"]
             for name in sorted(S["held"] ^ kd):
                 src.events.append(KeyEvent(f * STANDALONE_POLLS, name in kd, gate.CODE[name]))
             S["held"] = kd
@@ -192,14 +183,8 @@ def main():
                     f - mf + 1, time.time() - t0, signed(c["viewx"]) >> 16, signed(c["viewy"]) >> 16, c["p_hp"],
                     S["tgt"], S["di"]), flush=True)
         p.on_frame_start(start)
-        KIO.ScriptedKeyEventSource = LiveSource
-        try:
-            from doomfj import gamedata as gd
-            skill = {"easy": gd.SK_EASY, "medium": gd.SK_MEDIUM, "hard": gd.SK_HARD}[args.skill]
-            r = gb.run(mf + args.frames, gate.menu_exit_events(skill), p)
-        finally:
-            KIO.ScriptedKeyEventSource = LiveSource.__mro__[1]
-    evs = [(e.tic, bool(e.is_down), e.keycode) for e in LIVE["src"].events]
+        r = gb.run(mf + args.frames, probe=p, key_source=src)
+    evs = [(e.tic, bool(e.is_down), e.keycode) for e in src.events]
     Path(args.out).with_suffix(".events.json").write_text(json.dumps(evs), encoding="ascii")
     frames, shas = r.frames[mf:], r.palettes[mf:]
     pals = [pal_by_sha[s] for s in shas]

@@ -26,10 +26,6 @@ import random
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.interpreter.io_devices.pygame_window import PcIO
-from flipjump.utils.exceptions import IODeviceException
 
 from doomfj import automap as A
 from doomfj.keyboard import KC_DOWN, KC_UP                                    # noqa: E402
@@ -76,13 +72,13 @@ def e1m1_pages():
     return p
 
 
-class _Recording(InMemoryScreen):
+class _Recording(fj.InMemoryScreen):
     def __init__(self, **kw):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(list(self.pixel_indices))
 
 
@@ -94,10 +90,10 @@ def _assemble_run(tmp, name, text, events=(), extra=()):
     # the byte table AFTER the program: its file runs its `init` at top level, and the program's first op must be
     # stl.startup's
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     screen = _Recording()
-    io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events])))
-    stats = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.PcIO(screen, fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events])))
+    stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen.frames, stats.op_counter
 
 
@@ -129,10 +125,10 @@ def _poses(p):
 
 
 def _dot_program(p, poses, page_lines):
-    body = ["stl.startup_and_init_all", "screen.init_screen W, H, 8"]
+    body = ["stl.startup_and_init_all", "stl.screen.init_screen W, H, 8"]
     for vx, vy in poses:
         body += [f"hex.set 8, viewx, {vx}", f"hex.set 8, viewy, {vy}", "stl.fcall am_page, am_ret",
-                 "screen.end_frame W, 0"]
+                 "stl.screen.end_frame W, 0"]
     return "\n".join(body + ["stl.loop", "am_page:", *page_lines, "stl.fret am_ret",
                              "bad: stl.loop", "am_ret: hex.vec w/4", "viewx: hex.vec 8", "viewy: hex.vec 8",
                              *A.decls(p)]) + "\n"
@@ -190,7 +186,7 @@ def test_a_wrong_dot_is_caught(pages, tmp_path, what):
     want = [A.pixels(pages, vx, vy) for vx, vy in poses]
     try:
         frames, _ = _assemble_run(tmp_path, "mut", body)
-    except IODeviceException:          # a dot pushed off the screen: the device itself refuses the run
+    except fj.IODeviceException:          # a dot pushed off the screen: the device itself refuses the run
         return
     assert _first_bad(frames, want) is not None, "the mutant (%s) was not caught" % what
 
@@ -250,16 +246,16 @@ def _menu_program(menu_lines, key_lines, frames, world_tic=True, walk=WALK["E1M2
                         "    ")
     return "\n".join([
         "stl.startup_and_init_all",
-        "screen.init_screen W, H, 8",
+        "stl.screen.init_screen W, H, 8",
         "tm_frame:",
         *key_lines,
         *menu_lines,                                # ends at `do_world:`
         # the world STUB's tic: the player walks DX east, DY south -- only a world frame reaches here
         *([f"    hex.add_constant 8, viewx, {dx}", f"    hex.sub_constant 8, viewy, {dy}"] if world_tic else []),
-        "    screen.draw_collines",
+        "    stl.screen.draw_collines_header",
         *world,
         "frame_end:",
-        "    screen.end_frame W, 0",
+        "    stl.screen.end_frame W, 0",
         "    hex.inc 2, tm_count",
         "    hex.cmp 2, tm_count, tm_frames, tm_frame, tm_done, tm_done",
         "tm_done:", "    stl.loop",
@@ -460,7 +456,7 @@ def test_e1m1_a_wrong_reciprocal_is_caught(e1m1_pages, tmp_path, what):
     want = [A.pixels(p, vx, vy) for vx, vy in _poses_e1m1(p)]
     try:
         frames, _ = _assemble_run(tmp_path, "mut1", body)
-    except IODeviceException:
+    except fj.IODeviceException:
         return
     assert _first_bad(frames, want) is not None, "the mutant (%s) was not caught" % what
 

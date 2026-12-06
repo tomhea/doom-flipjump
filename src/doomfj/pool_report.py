@@ -1,4 +1,4 @@
-"""What a flipjump BlockPool did, read off what it keeps.
+"""What a flipjump TablePool did, read off what it keeps.
 
 flipjump's pool (flipjump/assembler/inner_classes/table_pool.py) keeps its census (`census`, `alias`), each group's
 block (`blocks`), every table's site and address (`table_sites`), the final pin map (`pinned`) and what it left as it
@@ -10,7 +10,7 @@ follows the pool's fields.
 `place_deferred` does once the expansion is done). That is how the tools re-derive a build's layout from its
 counts cache.
 """
-from flipjump.assembler.inner_classes.table_pool import KEPT_NO_JUMP_WORD, heat_key
+from flipjump import heat_key, PoolReason
 
 
 # ---- the census ----
@@ -86,8 +86,9 @@ def stats(pool):
     """What became of the tables the pool met:
       moved       left the program's code (in_blocks + overflowed)
       in_blocks   took a slot of their group's block
-      overflowed  placed in no block: their group got none, or the program's words cannot be pinned at all
-      declined    too wide for any slot, in a group that has a block: stayed inline (and broke the group)
+      overflowed  placed in no block: their group got none, or they are too wide for any slot (which breaks their
+                  group), or the program's words cannot be pinned at all
+      declined    too wide for any slot, and the pool had no room left for them: stayed inline
       ungrouped   dispatched through no word the pool can name: stayed inline
     """
     placed = bases(pool)
@@ -97,7 +98,7 @@ def stats(pool):
             "in_blocks": in_blocks,
             "overflowed": moved - in_blocks,
             "declined": sum(1 for site in pool.table_sites if not site.address and site.group in placed),
-            "ungrouped": pool.kept_inline.get(KEPT_NO_JUMP_WORD, 0)}
+            "ungrouped": pool.kept_inline.get(PoolReason.NO_JUMP_WORD, 0)}
 
 
 # ---- the heat list ----

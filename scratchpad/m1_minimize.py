@@ -51,8 +51,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                          # noqa: E402
 from nb_validate import true_sector, _near_any_line                       # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
@@ -143,14 +142,14 @@ class MF(StreamScreen):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
 
 
 def run(core, blob, start_ip=0):
-    scr = MF(stdin=blob, n_things=len(RT))
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    scr = MF(stdin=blob)
+    core.attach_device(scr)
     _c, ops, _e, _l2, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF,
                                     last_ops_length=0, start_ip=start_ip)
     return ops, scr.frames

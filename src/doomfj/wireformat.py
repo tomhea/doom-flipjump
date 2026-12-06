@@ -16,25 +16,28 @@ than the entire 33.5-45.2M frame -- against ~542k as binary.
 THE WIRE (little-endian throughout, the order `hex.input` reads and `stream.emit_bytes4` writes):
 
     in   [MAGIC:1][x:4][y:4][angle:4][keys:1]        = 14 bytes
-    out  [STATE_CMD:1][x:4][y:4][angle:4]            = 13 bytes, before the frame's own records
+    out  [STATE_TAG:1][x:4][y:4][angle:4]            = 13 bytes, one screen message (THE HOST CHANNEL below),
+                                                       before the frame's own records
 
 `x`/`y` are 16.16 fixed point (the sim's native precision, and what `viewx`/`viewy` want anyway);
 `angle` is a 32-bit BAM. MAGIC exists so a malformed feed still lands on the program's `bad:` halt:
 the R0 build gate feeds one junk byte and must halt on it rather than block reading 13 more.
 
-This module is the SINGLE definition of that layout. The emitter reads MAGIC/STATE_CMD from here,
-the host encoder/decoder below is what every caller uses, and `StreamScreen` decodes STATE_CMD
-through `decode_state`. Nothing else may open-code the byte order.
+This module is the SINGLE definition of that layout. The emitter reads MAGIC/STATE_TAG from here,
+the host encoder/decoder below is what every caller uses, and `StreamScreen` decodes the program's
+messages through `decode_message`. Nothing else may open-code the byte order.
 """
 from __future__ import annotations
 
 import struct
 
 MAGIC = 0xD0            # first byte of every state feed; anything else -> the program's `bad:` halt
-# the HOST CHANNEL's command bytes. They share the output stream with the screen's commands, so they sit OUTSIDE the
-# screen API's opcodes (flipjump io_devices/README.md: 0x01-0x07, 0x10, 0x11, 0x1F) -- 0x80 and up. Only the hosted
-# tiers print them; the harness (tests/fj/stream_screen.py) takes them out before the screen device sees the rest.
-STATE_CMD = 0x80        # the host-channel command byte carrying the state block back out
+# THE HOST CHANNEL. What a hosted tier hands back to its host goes out as the screen's MESSAGES (flipjump
+# io_devices/README.md, the message command 0x08: a 16-bit length, then that many bytes the screen does not parse --
+# the headless screen keeps each message's bytes, the window prints them). A message here is one TAG byte, then the
+# block the tag names (`decode_message`). Only the hosted tiers send them (the harness is tests/fj/stream_screen.py):
+# the game has no host, and its window would print them.
+STATE_TAG = 0x80        # the message carrying the state block back out
 STATE_BYTES = 12        # x, y, angle -- three little-endian 32-bit words
 FEED_BYTES = 1 + STATE_BYTES + 1
 
@@ -102,7 +105,7 @@ def encode_feed_mapunits(vx: int, vy: int, angle: int, keys=0) -> bytes:
 
 
 def decode_state(payload: bytes) -> tuple:
-    """The 12-byte STATE_CMD payload -> (x16, y16, angle), x/y as SIGNED 16.16."""
+    """The 12-byte state block -> (x16, y16, angle), x/y as SIGNED 16.16."""
     if len(payload) != STATE_BYTES:
         raise ValueError(f"state payload is {len(payload)} bytes, want {STATE_BYTES}")
     x, y, ang = struct.unpack("<III", payload)
@@ -122,7 +125,7 @@ def decode_state(payload: bytes) -> tuple:
 # nothing and destroys nothing), so it bakes; and `sp_z`/`sp_lt` are derived from the leaf the thing
 # binds to, which only fj knows. See `doomfj.things`.
 
-THING_CMD = 0x81        # the host-channel command carrying the thing BINDINGS back out
+THING_TAG = 0x81        # the message carrying the thing BINDINGS back out
 
 # M14-e perf: the thing->subsector binding round-trips too, and for the same reason the position
 # does -- it is world state, and fj has none between frames. Re-locating all 251 things every frame
@@ -147,12 +150,25 @@ def encode_bindings(ss_list) -> bytes:
 
 
 def decode_bindings(payload: bytes) -> list:
-    """The THING_CMD payload -> `[ss, ...]`. 4 bytes each on the way out (see above)."""
+    """The bindings block -> `[ss, ...]`. 4 bytes each on the way out (see above)."""
     if len(payload) % BINDING_OUT_BYTES:
         raise ValueError(f"binding block is {len(payload)} bytes, not a multiple of "
                          f"{BINDING_OUT_BYTES}")
     return [struct.unpack("<I", payload[i:i + 4])[0]
             for i in range(0, len(payload), BINDING_OUT_BYTES)]
+
+
+def decode_message(message: bytes) -> tuple:
+    """One host-channel message (a screen message's bytes) -> (its tag, its block decoded): STATE_TAG with
+    `decode_state`'s triple, THING_TAG with `decode_bindings`' list."""
+    if not message:
+        raise ValueError("an empty message has no tag")
+    tag, block = message[0], message[1:]
+    if tag == STATE_TAG:
+        return tag, decode_state(block)
+    if tag == THING_TAG:
+        return tag, decode_bindings(block)
+    raise ValueError(f"a message's tag is {tag:#04x}, neither STATE_TAG nor THING_TAG")
 
 
 def encode_things(positions) -> bytes:

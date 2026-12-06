@@ -11,8 +11,6 @@ import tempfile
 from pathlib import Path
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
@@ -31,9 +29,9 @@ K = 64
 BOTH = (P.INVIS_TYPE, P.SUIT_TYPE)
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     def read_bit(self):
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def ops(frag, setup, decls, tables=(), frames=False):
@@ -49,8 +47,8 @@ def ops(frag, setup, decls, tables=(), frames=False):
         out = Path(d) / "c.fjm"
         consts = GAME_CFG.emit_fj_consts(Path(d) / "fj_consts.fj")
         fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), src.resolve()], out,
-                    memory_width=W, print_time=False)
-        st = fj.run(out, io_device=_Screen(), print_time=False, print_termination=False)
+                    memory_width=W, show_progress=False)
+        st = fj.run(out, io_device=_Screen(), show_progress=False, print_termination=False)
         return st.op_counter
 
 

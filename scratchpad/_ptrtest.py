@@ -4,7 +4,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 for q in (ROOT/"src", ROOT): sys.path.insert(0, str(q))
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 from doomfj.harness import W
 prog = "\n".join([
     "stl.startup_and_init_all",
@@ -32,7 +31,7 @@ prog = "\n".join([
 tmp = Path(tempfile.mkdtemp()); src = tmp/"p.fj"; src.write_text(prog, encoding="utf-8")
 out = tmp/"p.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
-io = FixedIO(b"")
-t = fj.run(out, io_device=io, print_time=False, print_termination=False)
+            memory_width=W, show_progress=False)
+io = fj.FixedIO(b"")
+t = fj.run(out, io_device=io, show_progress=False, print_termination=False)
 print("ops", t.op_counter, "OUT:", repr(io.get_output(allow_incomplete_output=True).decode()))

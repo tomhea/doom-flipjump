@@ -124,18 +124,16 @@ from flipjump.interpreter import _fjcore  # the extension itself: its binary's p
 if _pyd and Path(_fjcore.__file__).resolve() != Path(_pyd).resolve():
     raise SystemExit("MSFRAME_FJCORE_PYD injection failed: engine is %s" % _fjcore.__file__)
 _eng_sha = hashlib.sha256(Path(_fjcore.__file__).read_bytes()).hexdigest()[:16]
-from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
+from flipjump import IOReadOnEOF, PcIO, ScriptedKeyEventSource
 from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-from flipjump.interpreter.io_devices.pygame_window import PcIO
-from flipjump.utils.exceptions import IOReadOnEOF
 
 def yard():
     r = _fjcore.cpu_calibrate(150000000)
     return float(r["ops"]) / float(r["seconds"])
 
 class Rec(gate.Recording):
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         if delay_ms > 0:
             time.sleep(delay_ms / 1000.0)      # the selftest's KNOWN effect, nothing else
 

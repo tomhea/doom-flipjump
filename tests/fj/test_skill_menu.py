@@ -37,7 +37,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj.config import Config
 from doomfj.keyboard import KC_DOWN, KC_UP                                    # noqa: E402
@@ -193,13 +192,13 @@ def _assemble(tmp, name, state_lines, restart, scr0=0):
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
     out = tmp / f"{name}.fjm"
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     return out
 
 
 def _run(fjm, events):
-    io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events]))
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")[:FRAMES]
 
 
@@ -213,7 +212,7 @@ def _expected(events, scr0=0):
     """docs/gp-skill-menu.md's rules in plain Python, frame by frame -> (lines, states); `scr0`:
     the screen the program boots on (LEVEL_DONE_SCR: as the exit switch leaves it). P10: the skill screen's
     highlight boots at MEDIUM (BOOT_MENU_SKILL), and every key's down edge is "any" (keyboard.frame_keys' rule)"""
-    pending = sorted((KeyEvent(*e) for e in events), key=lambda e: e.tic)
+    pending = sorted((fj.KeyEvent(*e) for e in events), key=lambda e: e.tic)
     st = {"mode": 1, "scr": scr0, "sel": SKILLS.index(BOOT_MENU_SKILL), "live": _boot_live(scr0),
           **{label: list(v) for label, v in DIRTY.items()}}
     lines, states, index = [], [], 0

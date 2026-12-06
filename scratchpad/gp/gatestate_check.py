@@ -19,7 +19,7 @@ from doomfj.doors import door_states, initial_states                          # 
 from doomfj.reference_model import ReferenceModel, build_scene, spawn_state   # noqa: E402
 from doomfj.wad import WadFile                                                # noqa: E402
 from doomfj.wall_renderer import STANDALONE_POLLS                             # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent               # noqa: E402
+from flipjump import KeyEvent                                                 # noqa: E402
 
 K_FWD, FRAMES = 0x77, 8
 

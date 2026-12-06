@@ -27,8 +27,7 @@ from doomfj.reference_model import MONSTER_TYPES, VANISHABLE_TYPES, ReferenceMod
 from doomfj.things import baked_thing_mask, vanishable_slots
 from doomfj.wad import WadFile
 from doomfj.wireformat import encode_bindings, encode_feed, encode_things, encode_visibility
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
+from flipjump import IOReadOnEOF
 from tests.fj.stream_screen import StreamScreen
 
 FJM = sys.argv[1]
@@ -62,8 +61,8 @@ PRIS = [core.get_word(a) for a in range(8)]
 
 
 def run(tag):
-    scr = StreamScreen(stdin=FEED, n_things=len(rt))
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    scr = StreamScreen(stdin=FEED)
+    core.attach_device(scr)
     t0 = time.perf_counter()
     try:
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)

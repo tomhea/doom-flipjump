@@ -37,7 +37,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path("C:/Users/tomhe/Documents/flipjump-151")))
-from flipjump.assembler.preprocessor import BlockPool                      # noqa: E402
+from flipjump.assembler.preprocessor import TablePool                      # noqa: E402
 
 W = 32
 OP_BITS = 2 * W
@@ -49,7 +49,7 @@ WIDTHS = {g: max(h) for g, h in HIST.items()}
 
 
 def pool(buckets, **kw):
-    return BlockPool(W, BASE, counts=COUNTS, widths=WIDTHS, width_hist=HIST,
+    return TablePool(W, BASE, counts=COUNTS, widths=WIDTHS, width_hist=HIST,
                      width_buckets=buckets, max_slot_ops=512, **kw)
 
 

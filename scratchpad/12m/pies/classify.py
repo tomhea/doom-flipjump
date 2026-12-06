@@ -60,7 +60,7 @@ below = [a for a, _ in rows if a < POOL0]
 W0 = max(below) + 64                                 # the reset's last label + its exact_xor tail (profx maps.py)
 
 _header, blob = R.read_fjm_raw(Path(FJM))            # flipjump's own loader: it reads every .fjm version
-assert _header.memory_width == 32 and _header.relative_jumps, (_header.memory_width, _header.version)
+assert _header.memory_width == 32 and _header.version.relative_jumps, (_header.memory_width, _header.version)
 segs = np.array(_header.segments, dtype=np.int64).reshape(-1, 4)
 low = segs[segs[:, 0] < POOL0]
 assert len(low) == 1 and low[0, 0] == 0 and low[0, 1] == low[0, 3], low[:3]

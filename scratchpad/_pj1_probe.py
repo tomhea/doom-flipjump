@@ -128,10 +128,9 @@ def main():
     p.write_text(prog, encoding="utf-8")
     out = tmp / "pj1.fjm"
     fj.assemble([(ROOT / "src/fj/projection.fj").resolve(), p.resolve()],
-                out, memory_width=W, warning_as_errors=True, print_time=False)
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+                out, memory_width=W, warning_as_errors=True, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     raw = io.get_output().decode("ascii", "replace")
     got = "".join(c for c in raw if c in "01")
     print(f"fj emitted {len(got)} verdicts\n")

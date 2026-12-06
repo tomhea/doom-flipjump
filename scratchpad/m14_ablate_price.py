@@ -51,7 +51,7 @@ else:
     print(f"emitted (ablate={abl}) in {time.time()-t0:.0f}s -> assembling", flush=True)
     out = tmp / "a.fjm"
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], *[p.resolve() for p in prog]],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     CACHE.parent.mkdir(exist_ok=True)
     CACHE.write_bytes(out.read_bytes())
     print(f"assembled in {time.time()-t0:.0f}s -> {CACHE.name} "

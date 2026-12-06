@@ -71,7 +71,7 @@ def main():
     (tmp / "m.fj").write_text(main_txt, encoding="utf-8")
     t0 = time.perf_counter()
     fj.assemble([consts.resolve(), *[p.resolve() for p in src], (tmp / "m.fj").resolve()],
-                tmp / "m.fjm", memory_width=W, print_time=False, lzma_preset=FJM_LZMA_PRESET)
+                tmp / "m.fjm", memory_width=W, show_progress=False, lzma_preset=FJM_LZMA_PRESET)
     assemble_seconds = round(time.perf_counter() - t0, 1)
 
     sp = spawn_state(mw, args.map)
@@ -80,7 +80,7 @@ def main():
     va = args.va if args.va is not None else sp.angle
     stdin = encode_feed_mapunits(vx, vy, va)
     screen = StreamScreen(stdin=stdin)     # the lines raster presents draw_collines frames
-    term = fj.run(tmp / "m.fjm", io_device=screen, print_time=False, print_termination=False,
+    term = fj.run(tmp / "m.fjm", io_device=screen, show_progress=False, print_termination=False,
                   flat_max_words=RENDER_FLAT_WORDS)
     assert str(term.storage_mode) == "flat", (
         f"R4: storage_mode {term.storage_mode!r} != flat -- ops/frame is NOT comparable to the baseline")

@@ -6,15 +6,14 @@ parse of the same bytes, for exactly the commands these programs print: init_scr
 an EMPTY draw_collines (0x11, END_CMD) and present. Anything else is refused here too, so a program that prints more
 than the test expects cannot slip past the count.
 """
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IOReadOnEOF
+from flipjump import InMemoryScreen, IOReadOnEOF
 
 from doomfj import screenwire as SW
 
 
 def boot_lines(palettes):
     """init_screen and the palettes into slots 0..n-1, as the game's boot sends them (wall_renderer's io_boot)"""
-    out = ["screen.init_screen W, H, 8"]
+    out = ["stl.screen.init_screen W, H, 8"]
     for k, rgb in enumerate(palettes):
         out += SW.fj_lines(SW.define_palette(k, rgb))
     return out
@@ -79,7 +78,7 @@ class PalDev(InMemoryScreen):
         if done:
             self._cmd = bytearray()
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append((self.sent, tuple(tuple(c) for c in self.palette)))
         self.sent = 0

@@ -19,7 +19,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj import hud, hudcode
 from doomfj.config import GAME_CFG
@@ -47,10 +46,9 @@ SCRIPT = [(False, False, False),        # 0: boot (hud_full)
           (False, False, True)]         # 8: the red alone
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     def read_bit(self):
-        from flipjump.utils.exceptions import IOReadOnEOF
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def _view_column(f, x):
@@ -81,17 +79,17 @@ def _program(mutate=None):
     if mutate is not None:
         text = mutate(text)
     start = hudcode.slot_codes(hud.slot_values(**_B, blue=False, cards=CARDS), CARDS)
-    lines = ["stl.startup_and_init_all", "screen.init_screen W, H, 8", ";frames", *hudcode.hud_decls(start, CARDS),
+    lines = ["stl.startup_and_init_all", "stl.screen.init_screen W, H, 8", ";frames", *hudcode.hud_decls(start, CARDS),
              "pcard: hex.vec 1", "pcard_y: hex.vec 1", "pcard_r: hex.vec 1", "hud_ret: hex.vec w/4",
              "hud_tail_leaf:", text, "stl.fret hud_ret",
              "frames:"]
     for f, cards in enumerate(SCRIPT):
-        lines.append("screen.draw_collines")
+        lines.append("stl.screen.draw_collines_header")
         if cards is None:
             for x in range(WIDTH):
                 lines += [f"stl.output_char {x}", f"stl.output_char {H}", f"stl.output_char {MENU_COLOUR}",
                           "stl.output_char 0xFF"]
-            lines += ["hex.set 1, hud_full, 1", "screen.end_frame W, 0"]
+            lines += ["hex.set 1, hud_full, 1", "stl.screen.end_frame W, 0"]
             continue
         for x in range(WIDTH):
             rec, _px = _view_column(f, x)
@@ -99,7 +97,7 @@ def _program(mutate=None):
         codes = hudcode.slot_codes(hud.slot_values(**_vals(cards), cards=CARDS), CARDS)
         lines += [f"hex.set {len(codes)}, hud_v, {sum(c << (4 * i) for i, c in enumerate(codes))}"]
         lines += [f"hex.set 1, {cell}, {int(v)}" for cell, v in zip(("pcard", "pcard_y", "pcard_r"), cards)]
-        lines += ["stl.fcall hud_tail_leaf, hud_ret", "screen.end_frame W, 0"]
+        lines += ["stl.fcall hud_tail_leaf, hud_ret", "stl.screen.end_frame W, 0"]
     lines.append("stl.loop")
     return "\n".join(lines) + "\n", colours, overlay, row
 
@@ -136,15 +134,15 @@ def _run(tmp_path, name, mutate=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     frames = []
 
     class Rec(_Screen):
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             frames.append(list(self.pixel_indices))
     screen = Rec()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     return frames, _expected(colours, overlay, row)
 
 

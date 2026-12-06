@@ -8,8 +8,6 @@ map and no tables — which is the whole reason M3 is cheap.
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -22,18 +20,17 @@ COLOURS = (0, 4, 176, 101)          # palette_colours of the E1M1 PLAYPAL (bg, t
 SRC = []
 
 
-class _Screen(InMemoryScreen):
+class _Screen(fj.InMemoryScreen):
     """the stock device, plus an empty input stream so the program can halt on its own."""
 
     def read_bit(self):
-        from flipjump.utils.exceptions import IOReadOnEOF
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
 
 def _program(selected):
     return "\n".join([
         "stl.startup_and_init_all",
-        "screen.init_screen W, H, 8",
+        "stl.screen.init_screen W, H, 8",
         menu_fj(VW, VH, LINES, selected, COLOURS, label="menu_frame"),
         "stl.loop",
     ]) + "\n"
@@ -51,9 +48,9 @@ def test_the_emitted_fj_paints_the_oracle_picture(tmp, selected):
     out = tmp / ("menu%d.fjm" % selected)
     consts = CFG.emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     screen = _Screen()
-    fj.run(out, io_device=screen, print_time=False, print_termination=False)
+    fj.run(out, io_device=screen, show_progress=False, print_termination=False)
     assert screen.frame_count == 1, "the menu frame never presented"
     assert screen.pixel_indices == pixels(VW, VH, LINES, selected, COLOURS)
 

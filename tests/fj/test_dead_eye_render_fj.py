@@ -142,7 +142,7 @@ def rig(tmp_path_factory):
     p = tmp / "deadeye.fj"
     p.write_text(main, encoding="utf-8")
     out = tmp / "deadeye.fjm"
-    fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()], out, memory_width=W, show_progress=False)
     from doomfj.fastrun import FjmRunner
     runner = FjmRunner(out, flat_max_words=1 << 26)
     return dict(mw=mw, rm=rm, scene=scene, runner=runner, vps=_viewpoints(mw, rm, scene))

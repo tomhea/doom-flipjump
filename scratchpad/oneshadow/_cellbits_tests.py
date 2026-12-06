@@ -53,7 +53,7 @@ def test_pointer_program_is_correct_at_every_cell_width(
     """a wider cell must not change what a program prints -- only how many bits one dereference
     can carry. read_byte/read_hex keep taking the low 2/1 hexes of a wider read_byte register."""
     fjm = _assemble_at(tmp_path, program, cell_bits)
-    assert run_test_output(fjm, b"", (REPO / expected).read_bytes(), print_time=False, print_termination=False)
+    assert run_test_output(fjm, b"", (REPO / expected).read_bytes(), show_progress=False, print_termination=False)
 
 
 def test_cell_bits_actually_reaches_the_decoder_table(tmp_path: Path) -> None:
@@ -72,7 +72,7 @@ def test_cell_bits_is_overridable_because_the_defines_file_precedes_the_stl(tmp_
     """PTR_CELL_BITS is declared in runlib.fj and consumed in basic_pointers.fj, both stl files. A
     constant is substituted where it is USED, at parse time, so an override read after the stl
     arrives too late. This asserts the ordering that makes the override possible at all."""
-    from flipjump.utils.functions import get_stl_paths
+    from flipjump import get_stl_paths
 
     stl_names = [p.name for p in get_stl_paths()]
     assert stl_names.index("runlib.fj") < stl_names.index("basic_pointers.fj")

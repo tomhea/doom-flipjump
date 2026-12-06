@@ -46,7 +46,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import wall_renderer as wr
 from doomfj.config import Config
@@ -279,10 +278,10 @@ def _assemble_run(tmp, name, text, src):
     p.write_text(text, encoding="utf-8")
     out = tmp / (name + ".fjm")
     fj.assemble([consts.resolve(), *[s.resolve() for s in src], p.resolve()], out,
-                memory_width=W, print_time=False)
-    io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
-    assert "loop" in str(term.termination_cause).lower(), term.termination_cause
+                memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"")
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
+    assert term.termination_cause == fj.TerminationCause.Looping, term.termination_cause
     return io.get_output(allow_incomplete_output=True)
 
 

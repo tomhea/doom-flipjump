@@ -31,8 +31,9 @@ from doomfj.reference_model import (ANG90, ANGLE_TURN, ANGLE_TURN_TAP, FORWARD_M
 from doomfj.config import DOOR_TOP_STEP_LEGACY, Config, map_cfg              # M8: a map's SWITCH_TEX
 from doomfj import screenwire as SW                                         # the screen API (flipjump io_devices/README.md)
 from doomfj import switches as _switches, switchcode as _switchcode        # M8: the switch textures
-from doomfj.wireformat import (MAGIC as WIRE_MAGIC, STATE_CMD as WIRE_STATE_CMD,
-                               THING_CMD as WIRE_THING_CMD,
+from doomfj.wireformat import (MAGIC as WIRE_MAGIC, STATE_TAG as WIRE_STATE_TAG,
+                               STATE_BYTES as WIRE_STATE_BYTES, THING_TAG as WIRE_THING_TAG,
+                               BINDING_OUT_BYTES as WIRE_BINDING_OUT_BYTES,
                                KEY_FORWARD_MASK, KEY_BACK_MASK,
                                KEY_TURN_LEFT_MASK, KEY_TURN_RIGHT_MASK, KEY_USE_MASK,
                                KEY_STRAFE_LEFT_MASK, KEY_STRAFE_RIGHT_MASK)     # M7 P4.1
@@ -413,7 +414,7 @@ def _player_sim_lines(collide: bool = False, strafe: bool = False, tap=None) -> 
     Two things are worth stating because they are where a mirror would drift:
       * the angle is modular, so `-= ANGLE_TURN` is emitted as `+= (2**32 - ANGLE_TURN)` -- one
         primitive, and bit-identical to the oracle's `& 0xFFFFFFFF` subtract;
-      * `fixed_mul_low` is the cheap form of `fixed_mul`, documented bit-identical, and the operands
+      * `fixed_mul_unrolled` is the cheap form of `fixed_mul`, documented bit-identical, and the operands
         are in the oracle's order (move first, trig second).
 
     The key byte's bits are tested with `hex.if_flags`, whose mask is a set of NIBBLE VALUES: bit 0
@@ -471,10 +472,10 @@ def _player_sim_lines(collide: bool = False, strafe: bool = False, tap=None) -> 
         "hex.mov 8, pangt, viewangle", "hex.shr_hex 8, 5, pangt", "hex.mov 3, pangi, pangt",
         "finesine.read_cos pmvc, pangi",
         "finesine.read_sin pmvs, pangi",
-        "hex.fixed_mul_low 8, 4, pmvdx, pmove, pmvc",
-        "hex.fixed_mul_low 8, 4, pmvdy, pmove, pmvs",
-        *(["hex.fixed_mul_low 8, 4, psdx, psid, pmvs", "hex.add 8, pmvdx, psdx",
-           "hex.fixed_mul_low 8, 4, psdy, psid, pmvc", "hex.sub 8, pmvdy, psdy"] if strafe else []),
+        "hex.fixed_mul_unrolled 8, 4, pmvdx, pmove, pmvc",
+        "hex.fixed_mul_unrolled 8, 4, pmvdy, pmove, pmvs",
+        *(["hex.fixed_mul_unrolled 8, 4, psdx, psid, pmvs", "hex.add 8, pmvdx, psdx",
+           "hex.fixed_mul_unrolled 8, 4, psdy, psid, pmvc", "hex.sub 8, pmvdy, psdy"] if strafe else []),
         # M14-d: with collision on the move is a REQUEST -- `move_with_collision_lines` decides
         # where it actually lands. Without it the delta is applied straight, as M14-c shipped.
         *(["hex.mov 8, cm_dx, pmvdx", "hex.mov 8, cm_dy, pmvdy", ";simcollide"] if collide else
@@ -517,11 +518,22 @@ def _state_wire_lines(*, sim: bool = False, collide: bool = False, door_lines=()
         *_int_part_lines("vx", "viewx", "vxsx", "vxdone"),
         *_int_part_lines("vy", "viewy", "vysx", "vydone"),
         # ... and the state goes straight back out, so the host can relay it into the next frame
-        # without recomputing anything: one command byte + three 4-byte words, ahead of the frame's
-        # own records (the device reads it as an ordinary present command).
-        f"stl.output_char {WIRE_STATE_CMD}",
+        # without recomputing anything: one screen message (doomfj.wireformat's host channel) of the
+        # tag byte + three 4-byte words, ahead of the frame's own records.
+        SW.fj_message_header(1 + WIRE_STATE_BYTES),
+        f"stl.output_char {WIRE_STATE_TAG}",
         "stream.emit_bytes4 viewx", "stream.emit_bytes4 viewy", "stream.emit_bytes4 viewangle",
     ]
+
+
+def _bindings_echo_lines(n_things: int) -> list:
+    """The fj that hands the `n_things` runtime things' bindings (`thss_rt`) back to the host: one screen message
+    (doomfj.wireformat's host channel) of the tag byte + 4 bytes a thing.
+
+    At module level for `_state_wire_lines`' reason: `tests/fj/test_state_wire.py` runs THIS TEXT."""
+    return [SW.fj_message_header(1 + WIRE_BINDING_OUT_BYTES * n_things),
+            f"stl.output_char {WIRE_THING_TAG}",
+            f"rep({n_things}, i) stream.emit_bytes4 thss_rt + i*16*dw"]
 
 
 # M5 — how many `kb.poll` expansions one standalone frame runs. Each is its own expansion (a
@@ -1767,7 +1779,7 @@ def _moving_thing_tables(rm, cmap, lds, sds, secs, map_wad, mapname, sprite_wad,
 
 
 WINDOW_TITLE = "FlipJump DOOM"
-# P10 (the owner, 2026-10-12): the frame-rate cap the program sends at boot (screen.set_max_fps -> the screen API's 0x03).
+# P10 (the owner, 2026-10-12): the frame-rate cap the program sends at boot (stl.screen.set_max_fps -> the screen API's 0x03).
 # 20 (measured on gamespeed's 10 games, blocked54: frames 33..378 ms, median 125): only the cheap views wait -- the
 # world's step is per frame, so this bounds the game's real-time speed from above (the monsters' 2 tics a frame run at
 # <= 40 tics/s, DOOM's own 35 near it); a heavy frame is already slower and is never delayed.
@@ -1934,7 +1946,7 @@ def emit_wall_renderer(map_wad, mapname, cfg, *, tier: str, asset_wad=None, spri
     wall's fully-constant lit BYTE (`seg_lit`, computed here at Python emit time from the real
     colormap — no runtime lookup needed), storing them in `col_ceil_bands`/`col_ceil_n`/
     `col_floor_bands`/`col_floor_n`/`col_lit`; then, instead of any framebuffer raster, the frame is
-    EMITTED as the device run-stream (`screen.draw_collines` + an unrolled
+    EMITTED as the device run-stream (`stl.screen.draw_collines_header` + an unrolled
     `rep(VIEW_W,x) stream.emit_column ...` — `src/fj/stream_render.fj`, which the assemble include
     list must therefore contain in this mode), decoded by `StreamScreen`. The framebuffer, the pass-2
     wall trampoline, and ALL plane-pass machinery (`render_planes_spans`/`draw_span*`/`clear_planes`)
@@ -4130,8 +4142,7 @@ def emit_wall_renderer(map_wad, mapname, cfg, *, tier: str, asset_wad=None, spri
            # (the value's 4 nibbles), 4 bytes out (emit_bytes4 is the emitter this protocol has).
            f"rep({_MT_NT}, i) hex.input 2, thss_rt + i*16*dw",
            f"sim.bind_things thpos_rt, thss_rt, {_MT_NT}",
-           f"stl.output_char {WIRE_THING_CMD}",
-           f"rep({_MT_NT}, i) stream.emit_bytes4 thss_rt + i*16*dw"] if moving_things else []),
+           *_bindings_echo_lines(_MT_NT)] if moving_things else []),
         # M14.5: ... and the baked things' visibility, last on the wire. IN only: the host decides
         # what has been picked up, fj only reads it, at a fixed address per call site (section 3.3).
         *([f"rep({_MT_NVIS}, i) hex.input 1, thvis + i*2*dw"]
@@ -4203,7 +4214,7 @@ def emit_wall_renderer(map_wad, mapname, cfg, *, tier: str, asset_wad=None, spri
     zlight = generate_zlight_lut_fj("zlight", cfg.VIEW_W, COLORMAP_LIGHTS)
     distscale = generate_distscale_lut_fj("distscale", cfg.VIEW_W, cfg.TRIG_N)
 
-    # the frame leaves the program AS the draw_collines records the walk emitted inline; `screen.end_frame` closes the
+    # the frame leaves the program AS the draw_collines records the walk emitted inline; `stl.screen.end_frame` closes the
     # command (END_CMD, where a column would start: x is never 0xFF for real, VIEW_W = 160) and presents it (0x1F).
     present_tail = [SW.FJ_END_FRAME]
     # the framebuffer raster's shared leaves went with `raster_mode`: the lines tier emits none.

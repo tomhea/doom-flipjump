@@ -35,7 +35,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj import restartcode as RC
@@ -201,14 +200,14 @@ def _assemble(tmp, name, text):
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
     out = tmp / (name + ".fjm")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     return out
 
 
 def _run(fjm, cells, skill_index, path):
     cells = cells[0]
-    io = FixedIO(bytes([skill_index | path << 4]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(bytes([skill_index | path << 4]))
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     words = io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")[0].split(" ")
     out = {}
     for (label, (kind, n, _d)), word in zip(cells.items(), words):

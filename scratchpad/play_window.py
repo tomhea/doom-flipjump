@@ -21,12 +21,8 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
 
 from doomfj.fastrun import FjmRunner, _fjcore                                  # noqa: E402
 from doomfj.wall_renderer import STANDALONE_POLLS                             # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import (KeyboardIO, KeyEvent,  # noqa: E402
-                                                        ScriptedKeyEventSource)
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.interpreter.io_devices.pygame_window import (InteractiveScreen,  # noqa: E402
-                                                           PcIO, PygameWindow)
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import IOReadOnEOF, KeyboardIO, KeyEvent, PcIO, ScriptedKeyEventSource       # noqa: E402
+from flipjump.interpreter.io_devices.pygame_window import InteractiveScreen, PygameWindow  # noqa: E402
 
 ESC, W, A, D, S = 0x1B, 0x77, 0x61, 0x64, 0x73          # M7 P1.5: esc leaves the menu
 SCRIPT = [(2, 0, True, ESC), (2, 1, False, ESC),            # menu -> world
@@ -53,8 +49,8 @@ class Held(InteractiveScreen):
         super().__init__(**kw)
         self.n = 0
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.n += 1
         # report WHAT was presented, so "the window looks black" can be told apart from "fj
         # emitted a blank frame" -- two completely different bugs that look identical on screen.
@@ -67,8 +63,7 @@ class Held(InteractiveScreen):
         # from "the external screenshot is wrong" -- three bugs that look identical on screen.
         if args.dump:
             import pygame
-            pygame.image.save(self.window._screen_surface,
-                              "%s/sdl_frame%02d.png" % (args.dump, self.n))
+            pygame.image.save(pygame.display.get_surface(), "%s/sdl_frame%02d.png" % (args.dump, self.n))
         time.sleep(args.hold)
 
 
@@ -95,7 +90,7 @@ window = PygameWindow(title="FlipJump DOOM")
 screen = Held(window=window)
 events = [KeyEvent(f * STANDALONE_POLLS + p, d, c) for f, p, d, c in SCRIPT]
 io = PcIO(screen, Stopper(ScriptedKeyEventSource(events), screen, args.frames))
-io.attach_memory(NativeDeviceMemory(core, runner.width))
+core.attach_device(io)
 print("running -- window should be open", flush=True)
 try:
     _c, ops, _e, _l, _p = core.run(io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)

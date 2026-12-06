@@ -71,7 +71,7 @@ from doomfj.menu import (LEVEL_DONE_ENTER, LEVEL_DONE_SCR, LEVEL_DONE_SCREENS, m
                          palette_colours, stats_digits)
 from doomfj.wall_renderer import (BOOT_MENU_SKILL, BOOT_SKILL, SKILLS, STANDALONE_POLLS,     # noqa: E402
                                   menu_screen_pixels, plasma_game_on)
-from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent             # noqa: E402
+from flipjump import KeyEvent                                               # noqa: E402
 
 M32 = 0xFFFFFFFF
 KEYFLAG = {"forward": "kb_f", "back": "kb_b", "turn_left": "kb_l", "turn_right": "kb_r",

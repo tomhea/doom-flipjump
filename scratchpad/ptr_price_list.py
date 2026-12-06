@@ -56,8 +56,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 
 from doomfj.fastrun import FjmRunner, _fjcore                             # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
@@ -139,8 +137,8 @@ def build_and_run(body_lines, mac, pad_cells=0):
     src = tmp / "p.fj"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False, debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False, debugging_file_path=dbg)
+    labels = fj.load_debugging_labels(dbg)
 
     def addr(name):
         return min(v for k, v in labels.items() if k == name or k.endswith(":" + name))
@@ -151,7 +149,7 @@ def build_and_run(body_lines, mac, pad_cells=0):
         core.add_segment(s, ln)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    _c, ops, _e, _l, _p = core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    _c, ops, _e, _l, _p = core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
 
     def cell(name, i=0):                                 # the raw value of one hex / byte cell
         return core.get_word(addr(name) // W + 2 * i + 1) >> VAL

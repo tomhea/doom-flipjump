@@ -25,6 +25,7 @@ memory image on every call -- 96% of its wall time here), so an E1M1 frame costs
            --asset tests/fixtures/freedoom_assets.wad
 """
 import argparse
+import os
 import sys
 import tempfile
 import time
@@ -49,7 +50,6 @@ from doomfj.reference_model import (MONSTER_TYPES, VANISHABLE_TYPES,
                                     ReferenceModel, spawn_state)
 from doomfj.wad import WadFile
 from doomfj.wall_renderer import emit_wall_renderer
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
 from tests.fj.stream_screen import StreamScreen
 
 _SRC_NAMES = ("projection.fj", "frame_render.fj",
@@ -211,7 +211,7 @@ def main():
         consts = cfg.emit_fj_consts(tmp / "fj_consts.fj")
         (tmp / "m.fj").write_text(main_txt, encoding="utf-8")
         fj.assemble([consts.resolve(), *[p.resolve() for p in (SRC_SIM if sim else SRC)],
-                     (tmp / "m.fj").resolve()], fjm, memory_width=W, print_time=False,
+                     (tmp / "m.fj").resolve()], fjm, memory_width=W, show_progress=False,
                     lzma_preset=FJM_LZMA_PRESET)
         print(f"built in {time.perf_counter() - t0:.0f}s (cached as {fjm.name})", flush=True)
     print("loading the program", flush=True)
@@ -265,7 +265,7 @@ def main():
     def render_headless(keys):
         """`render()` without the window -- same wire, same state adoption, no pygame."""
         nonlocal st, px, py, ang, binds
-        screen = StreamScreen(stdin=wire(keys), n_things=NTH)
+        screen = StreamScreen(stdin=wire(keys))
         ops = runner.run(screen)
         if sim:
             st = screen.state
@@ -293,11 +293,18 @@ def main():
                   f"({1 / dt:.1f} fps){pos}", flush=True)
         return
 
-    # PYGAME-CE ONLY. Go through flipjump's guard rather than `import pygame` directly: upstream
-    # pygame and pygame-ce install under the SAME module name, so the wrong one is silent -- this
-    # script would import it and run. `_import_pygame` requires `pygame.IS_CE` and names the fix.
-    from flipjump.interpreter.io_devices.pygame_window import _import_pygame
-    pygame = _import_pygame()
+    # PYGAME-CE ONLY. Upstream pygame and pygame-ce install under the SAME module name, so the wrong
+    # one is silent -- this script would import it and run. So `pygame.IS_CE` is required here, and
+    # the message names the fix.
+    os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")     # no banner on stdout
+    try:
+        import pygame
+    except ImportError:
+        raise SystemExit("the window needs the pygame-ce package: `pip install pygame-ce` (or `flipjump[io]`)")
+    if not getattr(pygame, "IS_CE", 0):
+        raise SystemExit("the window needs pygame-ce, but the installed `pygame` module is upstream pygame %s. "
+                         "They share a module name and cannot coexist: `pip uninstall -y pygame && pip install "
+                         "pygame-ce`." % pygame.version.ver)
     # display.init(), NOT pygame.init(): the latter also spins up the AUDIO MIXER, which can block
     # for a long time (or forever) on a Windows box with a flaky/absent audio device -- and the
     # symptom is exactly "the pygame banner printed and then no window ever appeared". Nothing here
@@ -327,7 +334,7 @@ def main():
         here: `st` is the program's output, not the host's variable."""
         nonlocal st, px, py, ang, binds
         t = time.perf_counter()
-        screen = StreamScreen(stdin=wire(keys), n_things=NTH)
+        screen = StreamScreen(stdin=wire(keys))
         ops = runner.run(screen)
         if sim:
             st = screen.state                   # <- the new position, FROM THE FRAME
@@ -368,14 +375,13 @@ def main():
             # The control flow inverts. Instead of the host calling the program once per tic and
             # reloading the whole image in between, the program runs continuously and the DEVICE
             # services it: read_bit builds the next tic's wire out of the state the frame just
-            # echoed, and _present blits. That is what an interactive host actually is, and it is
+            # echoed, and present blits. That is what an interactive host actually is, and it is
             # only possible because the program restores itself.
             from doomfj.fastrun import _fjcore
-            from flipjump.utils.exceptions import IOReadOnEOF as _EOF
 
             class _LoopDevice(StreamScreen):
                 def __init__(self, **kw):
-                    super().__init__(stdin=b"", n_things=NTH, **kw)
+                    super().__init__(stdin=b"", **kw)
                     self.stop = False
                     self.tics = 0
                     self.t0 = time.perf_counter()
@@ -405,13 +411,13 @@ def main():
                 def read_bit(self):
                     if self._in_bits == 0 and not self._inp:
                         if self.stop:
-                            raise _EOF("walker: quit")
+                            raise fj.IOReadOnEOF("walker: quit")
                         self._inp = wire(self._poll())
                     return super().read_bit()
 
-                def _present(self):
+                def present(self):
                     nonlocal st, px, py, ang, binds
-                    super()._present()
+                    super().present()
                     if self.state:
                         st = self.state
                         px, py = st[0] >> 16, st[1] >> 16
@@ -435,11 +441,11 @@ def main():
             for _st, _v in runner._runs:
                 core.set_words(_st, _v)
             dev = _LoopDevice()
-            dev.attach_memory(NativeDeviceMemory(core, runner.width))
+            core.attach_device(dev)
             print("M1 LOOP: one run, the program self-resets between tics "
                   "-- W/S move, A/D or arrows turn, P screenshot, Q quits", flush=True)
             try:
-                _c, ops, _e, _l, _pp = core.run(dev.read_bit, dev.write_bit, _EOF,
+                _c, ops, _e, _l, _pp = core.run(dev.read_bit, dev.write_bit, fj.IOReadOnEOF,
                                                 last_ops_length=0)
             except Exception as exc:
                 print(f"  run ended: {exc}", flush=True)

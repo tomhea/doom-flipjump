@@ -19,7 +19,6 @@ from types import SimpleNamespace
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -98,14 +97,14 @@ def _assemble(tmp: Path, sim_text: str, name: str) -> Path:
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")          # sim.fj's pad constants
     out = tmp / f"{name}.fjm"
     fj.assemble([consts.resolve(), sim.resolve(), src.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     return out
 
 
 def _run(fjm: Path):
     feed = b"".join(bytes([0xD0, op, t, leaf]) for op, t, leaf in OPS) + b"\x00"
-    io = FixedIO(feed)
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     lines = io.get_output(allow_incomplete_output=True).decode().split("\n")
     got = []
     for ln in lines[:len(OPS)]:

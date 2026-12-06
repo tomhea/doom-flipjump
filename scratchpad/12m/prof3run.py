@@ -35,10 +35,8 @@ spec = importlib.util.spec_from_file_location("_fjcore", str(PROF))
 pc = importlib.util.module_from_spec(spec); spec.loader.exec_module(pc)
 import gamespeed as GS, m2_std_gate as gate
 from doomfj.fastrun import FjmRunner
-from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
+from flipjump import IOReadOnEOF, PcIO, ScriptedKeyEventSource
 from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-from flipjump.interpreter.io_devices.pygame_window import PcIO
-from flipjump.utils.exceptions import IOReadOnEOF
 def yard():
     r = pc.cpu_calibrate(150000000)
     return float(r["ops"]) / float(r["seconds"])

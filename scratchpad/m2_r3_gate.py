@@ -55,8 +55,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import IOReadOnEOF                                               # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                # noqa: E402
 
 # the three viewpoints door_gate.py found by searching for ones that SEE a door move, then
@@ -183,9 +182,8 @@ def main():
             k = states.get(si, 0)
             assert 0 <= k < len(tbl[si]), (si, k)
             core.set_words(dbase + 2 * slot + 1, [k << VAL_SHIFT])
-        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail,
-                           n_things=len(runtime))
-        scr.attach_memory(NativeDeviceMemory(core, runner.width))
+        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail)
+        core.attach_device(scr)
         _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         out = (bytes(scr.pixel_indices), ops)
         del core, scr
@@ -205,9 +203,8 @@ def main():
             core.add_segment(seg, n)
         for start, vals in r._runs:
             core.set_words(start, vals)
-        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail,
-                           n_things=len(runtime))
-        scr.attach_memory(NativeDeviceMemory(core, r.width))
+        scr = StreamScreen(stdin=encode_feed(vx << 16, vy << 16, va, 0) + blob_tail)
+        core.attach_device(scr)
         core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
         out = bytes(scr.pixel_indices)
         del core, scr

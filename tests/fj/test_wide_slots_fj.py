@@ -12,7 +12,6 @@ labels swapped in the top level: 256 lands on 0 and 0 on 256) -- each must chang
 from pathlib import Path
 
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -47,9 +46,9 @@ def _run(tmp: Path, name: str, nib: int, n: int, ids, tree) -> list:
     src.write_text(_prog(nib, n, ids, tree), encoding="utf-8")
     out = tmp / (name + ".fjm")
     files = [Config().emit_fj_consts(tmp / "fj_consts.fj"), FJ / "sim.fj", src]
-    fj.assemble([Path(f).resolve() for f in files], out, memory_width=W, print_time=False)
-    io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.assemble([Path(f).resolve() for f in files], out, memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode(errors="replace").split("\n")[0].split(",")[:len(ids)]
 
 

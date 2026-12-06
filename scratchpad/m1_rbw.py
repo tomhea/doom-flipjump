@@ -120,7 +120,8 @@ def classify(line, local):
 
 # ------------------------------------------------------------------------ parse the macro bodies
 SRCS = list((ROOT / "src/fj").glob("*.fj"))
-SRCS += list((Path(flipjump.__file__).parent / "stl").rglob("*.fj"))
+# the stl in a directory walk's order: a short macro name is its FIRST definition's (`setdefault` below)
+SRCS += sorted(flipjump.get_stl_paths(), key=lambda p: (len(p.parts), p))
 GEN = Path(args.gen)
 SRCS += [GEN / f for f in ("e1m1_01_tables.fj", "e1m1_02_main.fj", "e1m1_06_banks.fj")
          if (GEN / f).is_file()]

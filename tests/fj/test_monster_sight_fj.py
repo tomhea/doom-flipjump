@@ -18,7 +18,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import monstersight as MS
 from doomfj.config import Config
@@ -143,13 +142,13 @@ def _run(tmp, w, samples, name, mut=None):
     out = tmp / ("%s.fjm" % name)
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), (FJ / "sim.fj").resolve(), src.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     feed = b""
     for px, py, qx16, qy16, doors, lifts, sw in samples:
         feed += bytes([0xD0]) + struct.pack("<HHII", px & 0xFFFF, py & 0xFFFF, qx16 & M32, qy16 & M32)
         feed += _nib_bytes(doors, nd) + _nib_bytes(lifts, nl) + bytes([sw])
-    io = FixedIO(feed + bytes([0]))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed + bytes([0]))
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = io.get_output(allow_incomplete_output=True).decode().split("\n")
     return [int(g) for g in got[:len(samples)]]
 

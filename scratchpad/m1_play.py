@@ -43,8 +43,7 @@ from doomfj.reference_model import MONSTER_TYPES, VANISHABLE_TYPES, ReferenceMod
 from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots
 from doomfj.wad import WadFile
 from doomfj.wireformat import encode_bindings, encode_feed, encode_things, encode_visibility
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
+from flipjump import IOReadOnEOF
 from tests.fj.stream_screen import StreamScreen
 
 ap = argparse.ArgumentParser()
@@ -137,8 +136,8 @@ class PlayScreen(StreamScreen):
             self.sent += 1
         return super().read_bit()
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
 
 
@@ -166,8 +165,8 @@ print("PLAYING %d frames on %s" % (args.frames, Path(args.loop_fjm).name), flush
 t0 = time.perf_counter()
 rl = load(args.loop_fjm)
 core = image(rl)
-scr = PlayScreen(KEYS, n_things=len(RT))
-scr.attach_memory(NativeDeviceMemory(core, rl.width))
+scr = PlayScreen(KEYS)
+core.attach_device(scr)
 _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
 frames = list(scr.frames)
 states = list(scr.states)
@@ -200,8 +199,8 @@ bad = []
 t1 = time.perf_counter()
 for k, st in enumerate(states):
     c2 = image(ro)
-    s2 = StreamScreen(stdin=wire(st, KEYS[k]), n_things=len(RT))
-    s2.attach_memory(NativeDeviceMemory(c2, ro.width))
+    s2 = StreamScreen(stdin=wire(st, KEYS[k]))
+    c2.attach_device(s2)
     c2.run(s2.read_bit, s2.write_bit, IOReadOnEOF, last_ops_length=0)
     if bytes(s2.pixel_indices) != frames[k]:
         d = sum(1 for a, b in zip(bytes(s2.pixel_indices), frames[k]) if a != b)

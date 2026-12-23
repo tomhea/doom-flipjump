@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Any, Mapping, Optional
 
 import flipjump as fj
-from flipjump.fjm.fjm_reader import read_fjm_header
 
 from doomfj.config import (DEFAULT_MAP_WAD, FLAT_MAX_WORDS, RENDER_FLAT_MAX_WORDS,
                            Config)
@@ -364,7 +363,7 @@ def _span_words(fjm_path: Path) -> int:
     Compared against flat_max_words: storage_mode flips flat->hybrid when the limit drops below it."""
     # the header alone (M8, the assembler-memory work): a full Reader is a dict of every word -- +4.7 GB after an E1M1
     # assembly, the build's peak (12.29 -> 4.00 GB with flipjump#373)
-    return read_fjm_header(Path(fjm_path)).span_words
+    return fj.read_fjm_header(Path(fjm_path)).span_words
 
 
 def build_doom(wad_path, mapname="E1M1", *, cfg=None, out_fjm, generated_dir,
@@ -506,7 +505,7 @@ class Assembly:
     """HOW build_wall_renderer assembles -- its ONE assembler argument (flipjump 1.6.0's API, no patching).
 
     `lzma_preset`: the .fjm's LZMA preset (encoder-only: the program image is the same at every preset; the ship
-    builds use harness.SHIP_LZMA_PRESET). `pool`: flipjump BlockPool's keyword arguments for a BLOCKED build
+    builds use harness.SHIP_LZMA_PRESET). `pool`: flipjump TablePool's keyword arguments for a BLOCKED build
     (scratchpad/12m/build_blocked.py; docs/ship-gate.md 1b) -- pool_base, pool_end, max_slot_ops, spread_factor,
     spread_min_tables, pin_incomplete_groups, heat -- or None for no pool. Never `pin_all_but`: which cells the
     program reads raw is the BUILD's to say (selfreset.pin_all_but_cells, from the emitted program), and a fresh pool
@@ -516,12 +515,11 @@ class Assembly:
 
 
 def _table_pool(assembly: Assembly, pin_cells):
-    """a fresh BlockPool for one assembly of a blocked build, or None"""
+    """a fresh TablePool for one assembly of a blocked build, or None"""
     if assembly.pool is None:
         return None
-    from flipjump.assembler.inner_classes.table_pool import BlockPool
     assert "pin_all_but" not in assembly.pool, "Assembly.pool names no pin_all_but: the build derives it"
-    return BlockPool(W, **dict(assembly.pool), pin_all_but=pin_cells)
+    return fj.TablePool(W, **dict(assembly.pool), pin_all_but=pin_cells)
 
 
 def build_wall_renderer(out_fjm, *, wad_path=DEFAULT_WAD, mapname="E1M1", cfg=None,
@@ -577,7 +575,6 @@ def build_wall_renderer(out_fjm, *, wad_path=DEFAULT_WAD, mapname="E1M1", cfg=No
     If neither carries sprites this RAISES rather than quietly dropping the feature: a silently
     not-running feature is exactly the class of bug that cost this repo the most (docs/opt-experiments.md).
     """
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
     from doomfj.wall_renderer import tier_cfg
     from doomfj.config import map_cfg
     cfg = map_cfg(cfg or Config(), mapname)    # M8 L1: the map's widths (E1M2: two-byte pids, 5-nibble bands)
@@ -769,7 +766,7 @@ def build_wall_renderer(out_fjm, *, wad_path=DEFAULT_WAD, mapname="E1M1", cfg=No
         _write_door_stamp(out, wad.sectors(mapname), wad.linedefs(mapname), wad.sidedefs(mapname))
     except Exception as _e:                      # a stamp must never fail a build
         print("  (door stamp not written: %s)" % _e, flush=True)
-    term = fj.run(out, io_device=FixedIO(b"q\n"), show_progress=False, print_termination=False,
+    term = fj.run(out, io_device=fj.FixedIO(b"q\n"), show_progress=False, print_termination=False,
                   flat_max_words=limit)                    # 'q' is not a digit -> input parser -> bad: -> halt
     span = _span_words(out)
     metrics = {
@@ -812,7 +809,7 @@ def build_wall_renderer(out_fjm, *, wad_path=DEFAULT_WAD, mapname="E1M1", cfg=No
         "self_reset": reset_info,
     }
     if pools:
-        # the blocked build's pools, one per assembly (flipjump's BlockPool: what each did -- its final pinned
+        # the blocked build's pools, one per assembly (flipjump's TablePool: what each did -- its final pinned
         # words, its table sites, its census), the cells the last left unpinned, and the labels flipjump's
         # assemble returned for it (name -> bit address; the label table build_labeled.py writes). The pools and the
         # labels are objects, not JSON -- a caller that dumps the metrics pops them (build_blocked.py does)

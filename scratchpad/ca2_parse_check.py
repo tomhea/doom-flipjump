@@ -37,7 +37,7 @@ print("assembling %d files together (shipped include order):" % len(files))
 for f in files:
     print("   %s" % f.name)
 out = tmp / "p.fjm"
-fj.assemble([f.resolve() for f in files], out, memory_width=W, print_time=False)
+fj.assemble([f.resolve() for f in files], out, memory_width=W, show_progress=False)
 print("")
 print("PARSE + MACRO-RESOLVE OK  ->  %s (%s bytes)" % (out.name, format(out.stat().st_size, ",")))
 print("")

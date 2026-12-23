@@ -48,8 +48,7 @@ from doomfj.things import baked_thing_mask, drawable_things, vanishable_slots  #
 from doomfj.wad import WadFile                                            # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed,              # noqa: E402
                                encode_things, encode_visibility)
-from flipjump.interpreter.fjm_run import IOReadOnEOF                      # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
+from flipjump import IOReadOnEOF                                          # noqa: E402
 from tests.fj.stream_screen import StreamScreen                           # noqa: E402
 
 ap = argparse.ArgumentParser()
@@ -133,8 +132,8 @@ def fresh(r):
 
 
 def run_one(r, core, blob):
-    scr = StreamScreen(stdin=blob, n_things=NTH)
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    scr = StreamScreen(stdin=blob)
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     return ops, bytes(scr.pixel_indices)
 

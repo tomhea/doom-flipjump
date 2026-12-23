@@ -34,7 +34,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO               # noqa: E402
 from doomfj.config import Config                                          # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
 from doomfj.lut_generator import generate_bands_walk_fj                   # noqa: E402
@@ -98,11 +97,11 @@ src.write_text(program, encoding="utf-8")
 out = tmp / "widen.fjm"
 consts = Config().emit_fj_consts(tmp / "fj_consts.fj")
 t = time.perf_counter()
-fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
 print("   assembled in %.0f s; running %d ids x 2 dispatches ..." % (time.perf_counter() - t, args.n))
-io = FixedIO(b"")
+io = fj.FixedIO(b"")
 t = time.perf_counter()
-fj.run(out, io_device=io, print_time=False, print_termination=False)
+fj.run(out, io_device=io, show_progress=False, print_termination=False)
 got = io.get_output(allow_incomplete_output=True)
 print("   ran in %.0f s, %s bytes emitted" % (time.perf_counter() - t, format(len(got), ",")))
 

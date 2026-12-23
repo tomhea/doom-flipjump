@@ -17,7 +17,6 @@ from doomfj.harness import W
 from doomfj.lut_generator import generate_emit_dispatch_table_fj
 from doomfj.texturecompiler import _index_nibbles, colormap_values
 from doomfj.wad import WadFile
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 STREAM_RENDER_FJ = Path("src/fj/stream_render.fj").resolve()
 ASSET = "tests/fixtures/freedoom_assets.wad"
@@ -67,8 +66,8 @@ def run_ops(n, reps, byte_table, cm_table, idx_n, tmp):
     p.write_text(main, encoding="utf-8")
     out = tmp / "m.fjm"
     fj.assemble([consts.resolve(), STREAM_RENDER_FJ, p],
-                out, memory_width=W, print_time=False)
-    term = fj.run(out, io_device=FixedIO(b""), print_time=False, print_termination=False)
+                out, memory_width=W, show_progress=False)
+    term = fj.run(out, io_device=fj.FixedIO(b""), show_progress=False, print_termination=False)
     return term.op_counter
 
 

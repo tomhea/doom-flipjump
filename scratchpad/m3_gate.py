@@ -88,7 +88,7 @@ from doomfj.reference_model import GAME_RENDER_KW                          # noq
 from doomfj.wall_renderer import (BOOT_MENU_SKILL, BOOT_SKILL, DEFAULT_MENU,               # noqa: E402
                                   SKILL_MENU, SKILL_MENU_FIRST, SKILLS, STANDALONE_POLLS,
                                   menu_screen_pixels, plasma_game_on)
-from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent               # noqa: E402
+from flipjump import KeyEvent                                                 # noqa: E402
 
 ENTER, ESC, K_FWD, K_BACK = 0x0D, 0x1B, 0x77, 0x73
 K_HELP = 0x68                                  # M7 P3.4: the help key

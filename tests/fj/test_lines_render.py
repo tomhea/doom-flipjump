@@ -41,7 +41,7 @@ def _assemble_lines(tmp_path, map_wad, mapname, cfg, asset_wad=None):
     p.write_text(main, encoding="utf-8")
     out = tmp_path / "lines.fjm"
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     return out
 
 
@@ -51,7 +51,7 @@ def _run_lines(out, vx, vy, va):
     # That reads as an all-zero frame vs the oracle's picture, i.e. exactly like a render
     # bug, which is how ~5 minutes went into looking at the renderer instead of the feed.
     screen = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
-    term = fj.run(out, io_device=screen, print_time=False, print_termination=False,
+    term = fj.run(out, io_device=screen, show_progress=False, print_termination=False,
                   flat_max_words=RENDER_FLAT_WORDS)
     assert str(term.storage_mode) == "flat", f"R4: storage_mode {term.storage_mode!r} != flat"
     return screen, term

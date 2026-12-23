@@ -89,8 +89,8 @@ def run(prefix, o):
         Screen, Kb, Eof = real_devices()
 
         class MarkScreen(Screen):
-            def _present(self):
-                super()._present()
+            def present(self):
+                super().present()
                 current["marks"].append(_fjcore.prof_mark())
         return MarkScreen, Kb, Eof
     P._devices = devices

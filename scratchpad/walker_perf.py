@@ -9,8 +9,7 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
 
 from doomfj.fastrun import FjmRunner, _fjcore
 from doomfj.wireformat import encode_feed_mapunits
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
+from flipjump import IOReadOnEOF
 from tests.fj.stream_screen import StreamScreen
 
 print("_fjcore API:", [n for n in dir(_fjcore) if not n.startswith("__")])
@@ -29,7 +28,7 @@ for i in range(3):
         core.set_words(start, vals)
     t2 = time.perf_counter()
     scr = StreamScreen(stdin=encode_feed_mapunits(-435, 223, 0))
-    scr.attach_memory(NativeDeviceMemory(core, r.width))
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     t3 = time.perf_counter()
     print(f"alloc {t1-t0:.3f}s  restore {t2-t1:.3f}s  run {t3-t2:.3f}s  "

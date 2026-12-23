@@ -10,7 +10,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import barrelcode as BC
 from doomfj.harness import W
@@ -58,11 +57,9 @@ def _run(tmp, name, text):
     src = tmp / (name + ".fj")
     src.write_text(text, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
-    io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False, max_ops=10 ** 6) \
-        if "max_ops" in fj.run.__code__.co_varnames else \
-        fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True)
 
 

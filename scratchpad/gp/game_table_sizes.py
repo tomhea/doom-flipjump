@@ -541,7 +541,7 @@ def scan_image(labels, pool_word=POOL_WORD):
 
 def fjm_split(fjm, pool_word=POOL_WORD):
     """(the inline segment's words, [(start, words)] of the pool's segments) from the .fjm's segment table"""
-    from flipjump.fjm.fjm_reader import read_fjm_header
+    from flipjump import read_fjm_header
     segs = read_fjm_header(Path(fjm)).segments
     low = [(s, n) for s, n, _ds, dn in segs if s < pool_word]
     assert len(low) == 1 and low[0][0] == 0, "one inline segment from word 0: %r" % low[:3]

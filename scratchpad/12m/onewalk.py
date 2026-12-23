@@ -623,8 +623,8 @@ def _progress_screen(total):
     t0 = time.time()
 
     class Watched(gate.Recording):
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             n = len(self.frames)
             if n % 250 == 0:
                 el = time.time() - t0

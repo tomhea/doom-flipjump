@@ -1,4 +1,4 @@
-"""ONE PASS (2/2): scratchpad/12m/build_blocked.py `--one-pass-blocks` drives flipjump's (one-pass) BlockPool
+"""ONE PASS (2/2): scratchpad/12m/build_blocked.py `--one-pass-blocks` drives flipjump's (one-pass) TablePool
 (flipjump #369) -- held on a small stl program through the driver's own main(), its build_wall_renderer standing in.
 Nothing of flipjump is patched: the stand-in takes the driver's `build.Assembly` and makes the pool from it exactly
 as build.py does (`build._table_pool`), and the driver reads what the pool did off its `report`.
@@ -6,9 +6,9 @@ as build.py does (`build._table_pool`), and the driver reads what the pool did o
   (1) ONE assembly: no counting assembly runs (the build is reached once, with one pool), and the pool deferred tables
       (a vacuous run would pass (2) with nothing blocked);
   (2) the program it builds prints what the same program without a pool prints;
-  (3) `--counts-cache` receives the census, equal to what a plain BlockPool's assembly of the program reports;
+  (3) `--counts-cache` receives the census, equal to what a plain TablePool's assembly of the program reports;
   (4) the flags that need a counting assembly or a counts cache to read are refused, and so is a build without the
-      flag (flipjump's BlockPool has no two-pass mode); `--record-sites` records every table (BlockPool.table_sites);
+      flag (flipjump's TablePool has no two-pass mode); `--record-sites` records every table (TablePool.table_sites);
   (6) a pool with a block for every group pins words, and the collapse alarm stays silent; R9: a span too small for
       any block is called out ("PINNING COLLAPSED"), which the one-pass reset's builds never printed (#130).
 """
@@ -24,7 +24,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                           # noqa: E402
-from flipjump.assembler.inner_classes.table_pool import BlockPool                             # noqa: E402
 
 from doomfj import build as B                                                                # noqa: E402
 
@@ -49,10 +48,8 @@ def _driver(name):
 
 
 def _run(fjm: Path) -> bytes:
-    from flipjump.interpreter import fjm_run
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
-    fjm_run.run(fjm, io_device=io, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True)
 
 
@@ -86,7 +83,7 @@ def _build(tmp_path, monkeypatch, capsys, *flags, name="d", pin_all_but=()):
 def test_one_assembly_builds_a_program_that_prints_what_the_unpooled_one_prints(tmp_path, monkeypatch, capsys):
     rc, lines, out, calls = _build(tmp_path, monkeypatch, capsys, "--one-pass-blocks")
     assert rc == 0, lines[-5:]
-    assert calls == ["BlockPool"], calls                       # (1) ONE assembly, through the one-pass pool
+    assert calls == ["TablePool"], calls                       # (1) ONE assembly, through the one-pass pool
     one = [ln for ln in lines if ln.strip().startswith("one pass:")]
     assert len(one) == 1, lines
     deferred = int(one[0].split("one pass:")[1].split("tables deferred")[0].replace(",", ""))
@@ -106,7 +103,7 @@ def test_the_census_goes_to_the_counts_cache(tmp_path, monkeypatch, capsys):
         blob = json.load(fh)
     # (3) what a plain pool's assembly of the program reports (the stl declares the tables a pool moves)
     mod = _driver("build_blocked_census")
-    plain = BlockPool(mod.W, POOL_BASE)
+    plain = fj.TablePool(mod.W, POOL_BASE)
     src = tmp_path / "count.fj"
     src.write_text(XOR)
     fj.assemble([src], tmp_path / "count.fjm", memory_width=mod.W, show_progress=False, table_pool=plain)
@@ -140,7 +137,7 @@ def test_without_pin_state_cells_the_driver_refuses(tmp_path, monkeypatch, capsy
 def test_record_sites_records_every_table_in_one_assembly(tmp_path, monkeypatch, capsys):
     sites = tmp_path / "sites.json.gz"
     rc, lines, _out, calls = _build(tmp_path, monkeypatch, capsys, "--one-pass-blocks", "--record-sites", str(sites))
-    assert rc == 0 and calls == ["BlockPool"], (calls, lines[-5:])
+    assert rc == 0 and calls == ["TablePool"], (calls, lines[-5:])
     with gzip.open(sites, "rt", encoding="utf-8") as fh:
         blob = json.load(fh)
     deferred = int([ln for ln in lines if "one pass:" in ln][0].split("one pass:")[1].split("tables")[0]

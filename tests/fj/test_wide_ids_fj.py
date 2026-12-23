@@ -33,7 +33,6 @@ from types import SimpleNamespace
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import barrelcode as BC
 from doomfj import monstercode as MC
@@ -79,8 +78,8 @@ def _assemble(tmp: Path, name: str, prog: str, sim_mut=None, m1_mut=None, wide=T
 
 
 def _run(fjm: Path, feed: bytes) -> list:
-    io = FixedIO(feed)
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed)
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode(errors="replace").split("\n")
 
 
@@ -484,7 +483,7 @@ def test_the_wide_restart_fragment_writes_the_level_start(tmp_path):
 @pytest.mark.parametrize("mut", ("zero8", "flip8"))
 def test_control_a_narrow_restart_is_caught(tmp_path, mut):
     head, nxt = _restart_want()
-    m1 = ([("        hex.exact_xor c+dbit+11, c+dbit+10, c+dbit+9, c+dbit+8, hex.pointers.read_byte+2*dw\n", "", 1)]
+    m1 = ([("        hex.exact_xor c+dbit+11, c+dbit+10, c+dbit+9, c+dbit+8, hex.pointers.read_cell+2*dw\n", "", 1)]
           if mut == "zero8" else None)
     got = _restart_run(tmp_path, "rs_" + mut, m1_mut=m1, flip8=(mut == "flip8"))
     assert got != (tuple(head), tuple(nxt)), "%s: the narrowed restart wrote the level start anyway" % mut

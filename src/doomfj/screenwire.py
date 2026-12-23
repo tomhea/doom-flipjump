@@ -33,6 +33,7 @@ OP_SET_WINDOW_TITLE = 0x04    # UTF-8 bytes, then 0x00
 OP_SET_WINDOW_ICON = 0x05     # [w:8][h:8] then w*h colours of B bits
 OP_SELECT_PALETTE = 0x06      # [slot:8]
 OP_BUILTIN_PALETTE = 0x07     # [slot:8][id:8]
+OP_MESSAGE = 0x08             # [n:16] then n bytes the screen does not parse
 OP_DRAW_RAW = 0x10            # w*h colours of B bits, row-major
 OP_DRAW_COLLINES = 0x11       # columns, ended by END_CMD
 OP_PRESENT = 0x1F             # show the picture
@@ -104,6 +105,11 @@ def set_window_icon(width: int, height: int, colours: Sequence[int]) -> bytes:
     return bytes([OP_SET_WINDOW_ICON, width, height]) + bytes(colours)
 
 
+def message(payload: bytes) -> bytes:
+    assert len(payload) <= 0xFFFF, len(payload)
+    return bytes([OP_MESSAGE, len(payload) & 0xFF, len(payload) >> 8]) + payload
+
+
 def column(x: int, items: Iterable[tuple], height: int) -> bytes:
     """one column record: `x`, then `items` -- ("fill", y2, colour), ("keep", y) or ("copy", y) -- then END. Refuses a
     row behind the cursor or past the screen, and COPY in column 0 -- what the device would refuse."""
@@ -164,37 +170,43 @@ def frame(grid: Sequence[int], width: int, height: int) -> bytes:
 
 # ---- the fj side: flipjump's stl/screen.fj, called with this module's numbers ------------------------------------
 # W and H are fj_consts' screen size (Config.W / Config.H, the screen every tier builds -- R = C = 8, assert_byte_fields).
-# FRAME_END_USED_BITS is `screen.end_frame`'s used_bits: the bits of the current output byte the column records already
+# FRAME_END_USED_BITS is `stl.screen.end_frame`'s used_bits: the bits of the current output byte the column records already
 # wrote. THE PROGRAM'S FIELDS ARE BYTES (above): every write into a draw_collines command -- stl.output_char, the byte
 # emits, cm.emit's 8 output_bits -- is a whole byte, so the records end on a byte boundary and it is 0. end_frame then
 # prints C = column_bits(W) = 8 one-bits (END_CMD 0xFF), (8 - (0 + 8) % 8) % 8 = 0 padding bits and present (0x1F):
 # exactly FRAME_TAIL, the bytes the program's frame tail always printed (tests/fj/test_present.py runs it).
 FRAME_END_USED_BITS = 0
-FJ_INIT_SCREEN = "screen.init_screen W, H, %d" % FORMAT
-FJ_DRAW_COLLINES = "screen.draw_collines"
-FJ_END_FRAME = "screen.end_frame W, %d" % FRAME_END_USED_BITS
+FJ_INIT_SCREEN = "stl.screen.init_screen W, H, %d" % FORMAT
+FJ_DRAW_COLLINES = "stl.screen.draw_collines_header"
+FJ_END_FRAME = "stl.screen.end_frame W, %d" % FRAME_END_USED_BITS
 
 
 def fj_select_palette(slot: int) -> str:
     assert 0 <= slot <= 255, slot
-    return "screen.select_palette %d" % slot
+    return "stl.screen.select_palette %d" % slot
 
 
 def fj_set_max_fps(fps: int) -> str:
     assert 0 <= fps <= 255, fps
-    return "screen.set_max_fps %d" % fps
+    return "stl.screen.set_max_fps %d" % fps
 
 
 def fj_set_window_title(text: str) -> str:
     """the title as stl.screen's constant: its utf-8 bytes, least-significant first"""
     data = text.encode("utf-8")
     assert b"\x00" not in data, "a title cannot hold a NUL (it ends the title)"
-    return "screen.set_window_title %s" % hex(int.from_bytes(data, "little"))
+    return "stl.screen.set_window_title %s" % hex(int.from_bytes(data, "little"))
 
 
 def fj_set_window_icon_header(width: int, height: int) -> str:
     assert 1 <= width <= 255 and 1 <= height <= 255, (width, height)
-    return "screen.set_window_icon_header %d, %d" % (width, height)
+    return "stl.screen.set_window_icon_header %d, %d" % (width, height)
+
+
+def fj_message_header(length: int) -> str:
+    """the header of a message of `length` bytes; the program outputs the bytes itself, right after it"""
+    assert 0 <= length <= 0xFFFF, length
+    return "stl.screen.message_header %d" % length
 
 
 FRAME_TAIL = bytes([END_CMD, OP_PRESENT])     # what FJ_END_FRAME prints: the end of every frame's command

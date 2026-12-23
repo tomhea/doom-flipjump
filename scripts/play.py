@@ -186,7 +186,7 @@ class Player:
         from doomfj.keyboard import frame_keys
         from doomfj.menu import menu_keys
         from doomfj.wall_renderer import STANDALONE_POLLS
-        from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent
+        from flipjump import KeyEvent
         from m2_std_gate import BINDING, CODE
         G = self.G
         mkeys = menu_keys(has_page(self.mapname))
@@ -244,8 +244,7 @@ class Player:
         from doomfj.keyboard import frame_keys
         from doomfj.menu import menu_keys
         from doomfj.wall_renderer import STANDALONE_POLLS
-        from flipjump.interpreter.io_devices.KeyboardIO import KeyEvent
-        from flipjump.utils.exceptions import IOReadOnEOF
+        from flipjump import IOReadOnEOF, KeyEvent
         from m2_std_gate import BINDING, CODE
         mkeys = menu_keys(has_page(self.mapname))
         if decide is None:
@@ -358,15 +357,10 @@ class Player:
             out["last"] = rec
         p.on_frame_start(start)
         p.on_present(present)
-        import flipjump.interpreter.io_devices.KeyboardIO as KIO
         import probe as _probe
-        base_src = KIO.ScriptedKeyEventSource
+        from flipjump import ScriptedKeyEventSource
         base_dev = _probe._devices
-
-        class LiveSource(base_src):
-            def __init__(self, evs):
-                super().__init__(evs)
-                live["src"] = self
+        live["src"] = ScriptedKeyEventSource(events)      # `start` adds each frame's events to it as the binary runs
 
         def devices():
             Screen, Keyboard, EOF = base_dev()
@@ -376,19 +370,17 @@ class Player:
                     super().__init__(*a, **kw)
                     live["screen"] = self
 
-                def _present(self):                    # keep only the newest frame: a level is thousands
-                    super()._present()
+                def present(self):                    # keep only the newest frame: a level is thousands
+                    super().present()
                     if len(self.frames) > 2:
                         self.frames[0] = None
                         self.shown_palettes[0] = None
             return LiveScreen, Keyboard, EOF
-        KIO.ScriptedKeyEventSource = LiveSource
         _probe._devices = devices
         t0 = time.time()
         try:
-            r = self.gb.run(frames, sorted(events, key=lambda e: e.tic), p)
+            r = self.gb.run(frames, probe=p, key_source=live["src"])
         finally:
-            KIO.ScriptedKeyEventSource = base_src
             _probe._devices = base_dev
         if pool is not None:
             t = time.time()

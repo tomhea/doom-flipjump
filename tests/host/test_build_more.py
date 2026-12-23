@@ -201,7 +201,8 @@ def _stub(monkeypatch, *, span=1 << 20, storage_mode="flat", parts=None):
     monkeypatch.setattr(B, "_span_words", lambda out: span)
     monkeypatch.setattr(B, "_resolve_sprite_wad", lambda mw, sw: mw)
     # build.py's OWN `fj` name, not flipjump's functions: nothing of flipjump is patched
-    monkeypatch.setattr(B, "fj", types.SimpleNamespace(assemble=fake_assemble, run=fake_run))
+    monkeypatch.setattr(B, "fj", types.SimpleNamespace(assemble=fake_assemble, run=fake_run,
+                                                       FixedIO=B.fj.FixedIO))
     return rec
 
 

@@ -32,10 +32,9 @@ What this file pins, and what breaks in the shipped program if it stops holding:
   and BINDING_DIRTY's sentinel-ness: a spuriously dirty binding leaves the PIXELS correct and
   silently restores the 27.2M ops/frame that M14-e removed -- a perf regression with byte-exact
   output, the one class of defect `deg_gate`'s op-count check exists for.
-* THAT THE HOST CHANNEL DOES NOT COLLIDE WITH THE SCREEN. STATE_CMD/THING_CMD live here; the screen API's opcodes
-  live in `doomfj.screenwire`. They share one output stream, and the hosted harness takes the host channel out
-  before flipjump's screen decodes the rest -- a host opcode that is also a screen opcode would be read as a screen
-  command. The screen's are read from screenwire's OP_* names, not re-typed here.
+* THE HOST CHANNEL'S MESSAGES. What goes back to the host is the screen's messages, each a tag byte and the block
+  the tag names: the two tags differ, each block goes to its own decoder, and a message with no tag, another tag
+  or a block of the wrong size is refused.
 
 R9 -- these can fail. Written on 2026-09-11 against 26 in-memory mutants of `wireformat.py` (the
 module source was mutated and exec'd under a shimmed `sys.modules` entry; `src/` was not touched):
@@ -64,15 +63,15 @@ from doomfj.wad import WadFile
 from doomfj.wireformat import (BINDING_DIRTY, BINDING_IN_BYTES, BINDING_OUT_BYTES, FEED_BYTES,
                                KEY_BACK, KEY_BACK_MASK, KEY_FORWARD, KEY_FORWARD_MASK, KEY_NAMES,
                                KEY_TURN_LEFT, KEY_TURN_LEFT_MASK, KEY_TURN_RIGHT,
-                               KEY_TURN_RIGHT_MASK, MAGIC, STATE_BYTES, STATE_CMD, THING_CMD,
-                               VIS_IN_BYTES, decode_bindings, decode_state, decode_things,
+                               KEY_TURN_RIGHT_MASK, MAGIC, STATE_BYTES, STATE_TAG, THING_TAG,
+                               VIS_IN_BYTES, decode_bindings, decode_message, decode_state, decode_things,
                                encode_bindings, encode_feed, encode_feed_mapunits, encode_things,
                                encode_visibility, keys_byte, keys_dict)
 
 ROOT = Path(__file__).resolve().parents[2]
 E1M1 = ROOT / "tests" / "fixtures" / "freedoom_e1m1.wad"
 
-# The state block as it comes back out of the program: everything after the STATE_CMD byte.
+# The state block as it comes back out of the program: everything after the STATE_TAG byte.
 def _state_payload(feed: bytes) -> bytes:
     return feed[1:1 + STATE_BYTES]
 
@@ -354,19 +353,33 @@ def test_visibility_is_one_byte_per_flag_in_slot_order():
     assert encode_visibility([]) == b""
 
 
-# -- the two command-byte registries -------------------------------------------------------------
+# -- the host channel's messages -----------------------------------------------------------------
 
-def test_the_state_wire_commands_do_not_collide_with_the_screen_api():
-    """The host channel and the screen share ONE output stream: the hosted harness (tests/fj/stream_screen.py) takes
-    STATE_CMD / THING_CMD out and hands the rest to flipjump's screen, so neither may be a screen-API opcode -- and the
-    screen's opcodes are read from doomfj.screenwire, the program's one copy of them (R9: the scan must find all ten)."""
-    from doomfj import screenwire as SW
-    api = {v for k, v in vars(SW).items() if k.startswith("OP_")}
-    assert len(api) == 10 and {0x01, 0x10, 0x11, 0x1F} <= api, sorted(api)
-    assert STATE_CMD != THING_CMD
-    for name, cmd in (("STATE_CMD", STATE_CMD), ("THING_CMD", THING_CMD)):
-        assert cmd not in api, f"{name} = {cmd:#04x} collides with the screen API"
-        assert 0x80 <= cmd <= 0xFF, f"{name} is not a one-byte host-channel opcode (0x80 and up)"
+def test_the_two_tags_are_different_bytes():
+    assert STATE_TAG != THING_TAG and all(0 <= tag <= 0xFF for tag in (STATE_TAG, THING_TAG))
+
+
+def test_a_message_decodes_by_its_tag():
+    """The same 12 bytes under each tag: a state under one, three bindings under the other -- the tag is all that
+    tells them apart, so a decoder that ignored it (or swapped the two) is seen here."""
+    block = bytes(range(1, 1 + STATE_BYTES))
+    assert decode_message(bytes([STATE_TAG]) + block) == (STATE_TAG, decode_state(block))
+    assert decode_message(bytes([THING_TAG]) + block) == (THING_TAG, decode_bindings(block))
+    assert decode_state(block) != decode_bindings(block)
+    assert decode_message(bytes([THING_TAG])) == (THING_TAG, [])          # no runtime things: the tag alone
+
+
+@pytest.mark.parametrize("message", [
+    b"",                                                 # no tag
+    bytes([STATE_TAG ^ THING_TAG]) + bytes(STATE_BYTES),  # a tag that is neither
+    bytes([0x08]) + bytes(STATE_BYTES),                   # ... nor is the screen's message opcode one
+    bytes([STATE_TAG]),                                   # a state with no block
+    bytes([STATE_TAG]) + bytes(STATE_BYTES + 1),
+    bytes([THING_TAG]) + bytes(BINDING_OUT_BYTES + 1),
+])
+def test_control_a_message_that_is_not_the_host_channels_is_refused(message):
+    with pytest.raises(ValueError):
+        decode_message(message)
 
 
 # -- the magic byte: the one constant a round-trip test is BLIND to ---------------------------

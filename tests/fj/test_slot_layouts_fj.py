@@ -888,10 +888,9 @@ def read_program():
 RUNNER = r"""
 import sys
 import flipjump as fj
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
-io = FixedIO(b"")
-term = fj.run(sys.argv[1], io_device=io, print_time=False, print_termination=False)
-print(str(term.termination_cause))
+io = fj.FixedIO(b"")
+term = fj.run(sys.argv[1], io_device=io, show_progress=False, print_termination=False)
+print(term.termination_cause.name)
 print(io.get_output(allow_incomplete_output=True).hex())
 """
 
@@ -913,14 +912,14 @@ def run(tmp, name, program, texts=None, timeout=600):
     prog = tmp / (name + ".fj")
     prog.write_text(program, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), *files, prog.resolve()], out, memory_width=W, show_progress=False)
     try:
         r = subprocess.run([sys.executable, "-c", RUNNER, str(out)], capture_output=True, text=True,
                            timeout=timeout)
     except subprocess.TimeoutExpired:
         return None
     cause, _, data = r.stdout.strip().partition("\n")
-    return list(bytes.fromhex(data.strip())) if "loop" in cause.lower() else None
+    return list(bytes.fromhex(data.strip())) if cause == fj.TerminationCause.Looping.name else None
 
 
 def run_side(tmp, side, texts=None, timeout=600):
@@ -1124,7 +1123,7 @@ MUTANTS = [
     ("r6: the left clip's negation two nibbles wide", "write", FR,
      "hex.neg 8, trb_negx1", "hex.neg 2, trb_negx1"),
     ("r6: the left clip's product five nibbles wide", "write", FR,
-     "hex.mul_low 8, trb_frac_u, trb_negx1, trb_tistep", "hex.mul_low 5, trb_frac_u, trb_negx1, trb_tistep"),
+     "hex.mul_unrolled 8, trb_frac_u, trb_negx1, trb_tistep", "hex.mul_unrolled 5, trb_frac_u, trb_negx1, trb_tistep"),
     # the review's round-7 edits
     ("r7: the left clip's negation three nibbles wide", "write", FR, "hex.neg 8, trb_negx1", "hex.neg 3, trb_negx1"),
     ("r7: the left clip's negation four nibbles wide", "write", FR, "hex.neg 8, trb_negx1", "hex.neg 4, trb_negx1"),

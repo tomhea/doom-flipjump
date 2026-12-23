@@ -5,7 +5,7 @@ sliver-flat, stack far gate, PNEAR 96).
     python scratchpad/deg_gate.py
 
 `run(table_pool=...)` is the same gate with flipjump's table pool on (scratchpad/12m/deg_gate_blocked.py): a
-callable that takes the emitted program's files and returns a fresh BlockPool for its one assembly. Nothing is
+callable that takes the emitted program's files and returns a fresh TablePool for its one assembly. Nothing is
 patched -- the pool goes into `flipjump.assemble(table_pool=)`."""
 import sys
 import tempfile
@@ -31,7 +31,7 @@ SRC = [ROOT / "src/fj" / f for f in ("projection.fj",
 
 
 def run(table_pool=None, labels_out=None):
-    """the gate: 0 when all four viewpoints are byte-exact, else 1. `table_pool(files) -> BlockPool`: the pool for
+    """the gate: 0 when all four viewpoints are byte-exact, else 1. `table_pool(files) -> TablePool`: the pool for
     the one assembly (None: no pool); `labels_out`: a dict that receives the assembled labels."""
     cfg = Config()
     rm = ReferenceModel(cfg)

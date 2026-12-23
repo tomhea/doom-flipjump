@@ -186,7 +186,7 @@ def build():
     prog = write_program_files(parts, tmp, "e1m1")     # ⚠ order is the contract
     out = tmp / "m14.fjm"
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], *[p.resolve() for p in prog]],
-                out, memory_width=W, print_time=False)
+                out, memory_width=W, show_progress=False)
     CACHE.parent.mkdir(exist_ok=True)
     CACHE.write_bytes(out.read_bytes())
     print(f"assembled {CACHE.stat().st_size:,} bytes -> {CACHE.name}", flush=True)
@@ -194,8 +194,8 @@ def build():
 
 
 def run(fjm, feed):
-    scr = StreamScreen(stdin=feed, n_things=len(RT) if MOVING else 0)
-    term = fj.run(fjm, io_device=scr, print_time=False, print_termination=False,
+    scr = StreamScreen(stdin=feed)
+    term = fj.run(fjm, io_device=scr, show_progress=False, print_termination=False,
                   flat_max_words=RENDER_FLAT_MAX_WORDS)
     return scr, term
 

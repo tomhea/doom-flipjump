@@ -129,7 +129,7 @@ def build():
     consts = cfg.emit_fj_consts(cache / "fj_consts.fj")
     prog = WR.write_program_files(parts, cache, f"b_{tag}")   # order is load-bearing
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], *[p.resolve() for p in prog]],
-                fjm, memory_width=W, print_time=False)
+                fjm, memory_width=W, show_progress=False)
     for _p in prog:
         _p.unlink()
     print(f"assembled ({time.time() - t0:.0f}s) -> {fjm.name}", flush=True)

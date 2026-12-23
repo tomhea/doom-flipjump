@@ -2,7 +2,7 @@
 # Uses PrintWindow(PW_RENDERFULLCONTENT) so the window's OWN content is grabbed even when it is
 # occluded or not focused -- CopyFromScreen grabs whatever pixels are on the desktop at those
 # coordinates, which on a background window is the wallpaper.
-param([string]$Title = "FlipJump", [string]$Out = "shot.png", [switch]$Focus)
+param([string]$Title = "FlipJump DOOM", [string]$Out = "shot.png", [switch]$Focus)
 
 Add-Type @"
 using System;

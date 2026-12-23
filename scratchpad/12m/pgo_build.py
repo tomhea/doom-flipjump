@@ -43,10 +43,8 @@ import gamespeed as GS, m2_std_gate as gate
 from doomfj.fastrun import FjmRunner
 from flipjump.interpreter import _fjcore  # the extension itself: its binary's path
 assert Path(_fjcore.__file__).resolve() == Path(pyd).resolve(), _fjcore.__file__
-from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
+from flipjump import IOReadOnEOF, PcIO, ScriptedKeyEventSource
 from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-from flipjump.interpreter.io_devices.pygame_window import PcIO
-from flipjump.utils.exceptions import IOReadOnEOF
 per_frame = [{} for _ in range(GS.MENU_FRAMES)] + [{"forward": True} for _ in range(nf)]
 events = GS.events_for(per_frame); n = len(per_frame)
 runner = FjmRunner(fjm)

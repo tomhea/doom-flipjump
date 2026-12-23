@@ -25,7 +25,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO               # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
 
 N = 6
@@ -47,9 +46,9 @@ src = tmp / "v.fj"
 src.write_text("\n".join(lines) + "\n", encoding="utf-8")
 out = tmp / "v.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
-io = FixedIO(bytes([0xD0]) + bytes(FED))
-fj.run(out, io_device=io, print_time=False, print_termination=False)
+            memory_width=W, show_progress=False)
+io = fj.FixedIO(bytes([0xD0]) + bytes(FED))
+fj.run(out, io_device=io, show_progress=False, print_termination=False)
 got = io.get_output().decode().strip()
 want = "".join(str(v) for v in FED)
 print(f"fed  {want}\nread {got}   {'OK' if got == want else '!! MISMATCH'}")

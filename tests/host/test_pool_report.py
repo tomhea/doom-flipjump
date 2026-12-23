@@ -1,4 +1,4 @@
-"""doomfj.pool_report: every number it reads off a flipjump BlockPool, on pools small enough to work out by hand.
+"""doomfj.pool_report: every number it reads off a flipjump TablePool, on pools small enough to work out by hand.
 
 Two kinds of pool: one whose census is only LAID OUT (`pool_report.lay_out`, no assembly), for the block queries;
 and one that ASSEMBLED the small program XOR, for what became of the tables and for the heat list.
@@ -7,7 +7,6 @@ NOT COVERED here: `ungrouped` above 0 (a table dispatched through no word the po
 heat-list group; XOR has neither.
 """
 import flipjump as fj
-from flipjump.assembler.inner_classes.table_pool import BlockPool, HotSite
 
 from doomfj import pool_report
 
@@ -38,7 +37,7 @@ B_BLOCK_BITS = 32 * 16 * OP_BITS     # 25 tables: 32 slots (the next power of tw
 def _assembled(tmp_path, **pool_options):
     src = tmp_path / "xor.fj"
     src.write_text(XOR)
-    pool = BlockPool(W, BASE, **pool_options)
+    pool = fj.TablePool(W, BASE, **pool_options)
     fj.assemble([src], tmp_path / "xor.fjm", memory_width=W, show_progress=False, table_pool=pool)
     return pool
 
@@ -46,7 +45,7 @@ def _assembled(tmp_path, **pool_options):
 def _laid_out():
     """g: three tables of 3-4 ops and one of 16; h: three tables of 8 ops; five of g's and all of `wide`'s tables are
     40 ops, wider than the 16-op slot limit"""
-    pool = BlockPool(W, BASE, max_slot_ops=16)
+    pool = fj.TablePool(W, BASE, max_slot_ops=16)
     pool_report.lay_out(pool, {"g": {3: 2, 4: 1, 16: 1, 40: 5}, "h": {8: 3}, "wide": {40: 2}})
     return pool
 
@@ -98,12 +97,21 @@ def test_the_counts_blob_is_the_pools_census(tmp_path):
     assert blob["alias"] == {}
 
 
-def test_a_table_wider_than_any_slot_stays_inline_and_breaks_its_group(tmp_path):
+def test_a_table_wider_than_any_slot_goes_after_the_blocks_and_breaks_its_group(tmp_path):
     pool = _assembled(tmp_path, max_slot_ops=8)
-    assert pool_report.stats(pool) == {"moved": 0, "in_blocks": 0, "overflowed": 0, "declined": TABLES,
+    assert pool_report.stats(pool) == {"moved": TABLES, "in_blocks": 0, "overflowed": TABLES, "declined": 0,
                                        "ungrouped": 0}
     assert pool_report.broken_groups(pool) == set(A_GROUPS + B_GROUPS)
     assert pool_report.blocked_words(pool) == {}              # no word to pin: no group has a table in its block
+
+
+def test_a_table_wider_than_any_slot_stays_inline_when_the_pool_has_no_room_left(tmp_path):
+    # every block is empty (no table fits a slot), so the pool's room is all for the too-wide tables: 40 of them
+    room = 40
+    pool = _assembled(tmp_path, max_slot_ops=8, pool_end=BASE + room * 16 * OP_BITS)
+    assert pool_report.stats(pool) == {"moved": room, "in_blocks": 0, "overflowed": room, "declined": TABLES - room,
+                                       "ungrouped": 0}
+    assert pool_report.broken_groups(pool) == set(A_GROUPS + B_GROUPS)
 
 
 def test_a_pool_too_short_for_every_block_overflows_the_groups_that_got_none(tmp_path):
@@ -126,7 +134,7 @@ def _b0_sites(pool):
 def test_the_heat_report_counts_what_the_list_matched(tmp_path):
     plain_sites = _b0_sites(_assembled(tmp_path))
     listed = [plain_sites[5], plain_sites[0]]                 # the hottest first
-    heat = {B_GROUPS[0]: [HotSite(site.site, site.occurrence, 16) for site in listed]}
+    heat = {B_GROUPS[0]: [fj.PoolHotSite(site.site, site.occurrence, 16) for site in listed]}
     pool = _assembled(tmp_path, heat=heat)
 
     assert list(pool_report.hot_groups(pool)) == [B_GROUPS[0]]
@@ -142,10 +150,10 @@ def test_the_heat_report_counts_what_the_list_matched(tmp_path):
 
 def test_the_heat_report_says_what_the_list_did_not_match(tmp_path):
     site = _b0_sites(_assembled(tmp_path))[5]
-    good = [HotSite(site.site, site.occurrence, 16)]
+    good = [fj.PoolHotSite(site.site, site.occurrence, 16)]
     stale_group = pool_report.heat_report(_assembled(tmp_path, heat={B_GROUPS[0]: good, "no.such.group": good}))
     assert (stale_group["hot_groups"], stale_group["hot_groups_missing"]) == (1, 1)
     # a listed site whose table is 16 ops wide here, listed as 8
-    wrong_width = pool_report.heat_report(_assembled(tmp_path, heat={B_GROUPS[0]: [HotSite(site.site, 0, 8)]}))
+    wrong_width = pool_report.heat_report(_assembled(tmp_path, heat={B_GROUPS[0]: [fj.PoolHotSite(site.site, 0, 8)]}))
     assert (wrong_width["hot_sites_listed"], wrong_width["hot_sites_matched"],
             wrong_width["hot_sites_width_changed"]) == (1, 0, 1)

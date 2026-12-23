@@ -33,8 +33,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
-from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO, KeyEvent, ScriptedKeyEventSource
 
 from doomfj.config import Config
 from doomfj import keyboard as KB
@@ -98,14 +96,14 @@ def kb_fjm(tmp_path_factory) -> Path:
     src.write_text(_program(), encoding="utf-8")
     out = tmp / "kb.fjm"
     fj.assemble([*[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     return out
 
 
 def _run(fjm: Path, events) -> list:
     """run the program on a scripted key script; returns one "fblr" string per frame."""
-    io = KeyboardIO(ScriptedKeyEventSource([KeyEvent(*e) for e in events]))
-    fj.run(fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(*e) for e in events]))
+    fj.run(fjm, io_device=io, show_progress=False, print_termination=False)
     text = io.get_output(allow_incomplete_output=True).decode("ascii")
     return text.split("\n")[:FRAMES]
 
@@ -116,7 +114,7 @@ def _expected(events, binding=None, event_keys=None, latch=True) -> list:
     which held keys went DOWN during the frame's polls (`latch=False`: the pre-P9 poll, the control)."""
     binding = BINDING if binding is None else binding
     event_keys = EVENT_KEYS if event_keys is None else event_keys
-    pending = sorted((KeyEvent(*e) for e in events), key=lambda e: e.tic)
+    pending = sorted((fj.KeyEvent(*e) for e in events), key=lambda e: e.tic)
     held = {name: 0 for name in KEYS}
     ev = {name: 0 for name in EVENTS}
     pressed = {name: 0 for name in KEYS}
@@ -245,8 +243,8 @@ def test_a_non_keyboard_input_stream_halts_at_bad(kb_fjm):
     keyboard -- a piped file, or the wrong --io mode -- and it must halt loudly rather than render
     from garbage. This is also what keeps `bad:` referenced in a build that has no wire, and what
     lets `build_wall_renderer`'s R0 gate keep halting the program with a junk byte."""
-    io = FixedIO(bytes([0x71, 0x0A]))                     # 'q' = 0x71: the first status hex is 0x1
-    fj.run(kb_fjm, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(bytes([0x71, 0x0A]))                     # 'q' = 0x71: the first status hex is 0x1
+    fj.run(kb_fjm, io_device=io, show_progress=False, print_termination=False)
     assert io.get_output(allow_incomplete_output=True) == b"!"
 
 
@@ -332,7 +330,7 @@ def test_negative_control_a_poll_that_does_not_latch_is_caught(tmp_path):
     src = tmp_path / "kb.fj"
     src.write_text(_program(), encoding="utf-8")
     out = tmp_path / "kb.fjm"
-    fj.assemble([bad_src.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([bad_src.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     events = SCRIPTS["a tap of fire inside one frame latches it"]
     assert _run(out, events) != _expected(events)
 
@@ -379,7 +377,7 @@ def _map_poll_run(tmp_path, automap, events):
     src = tmp_path / ("mp%d.fj" % automap)
     src.write_text(_map_poll_program(automap), encoding="utf-8")
     out = tmp_path / ("mp%d.fjm" % automap)
-    fj.assemble([*[p.resolve() for p in SRC], src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([*[p.resolve() for p in SRC], src.resolve()], out, memory_width=W, show_progress=False)
     return _run(out, events)
 
 

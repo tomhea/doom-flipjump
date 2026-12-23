@@ -95,10 +95,8 @@ def run(pos, opt):
     import m2_std_gate as gate                                                # noqa: E402
     from doomfj.fastrun import FjmRunner                                      # noqa: E402
     from flipjump.interpreter import _fjcore                              # noqa: E402 (the extension itself: its binary's path, and prof_*)
-    from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource  # noqa: E402
+    from flipjump import IOReadOnEOF, PcIO, ScriptedKeyEventSource            # noqa: E402
     from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory  # noqa: E402
-    from flipjump.interpreter.io_devices.pygame_window import PcIO           # noqa: E402
-    from flipjump.utils.exceptions import IOReadOnEOF                         # noqa: E402
 
     if not opt["stock"]:
         assert Path(_fjcore.__file__).resolve() == engine_pyd().resolve(), _fjcore.__file__
@@ -114,8 +112,8 @@ def run(pos, opt):
             super().__init__(**kw)
             self.marks = []
 
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             if not opt["stock"]:
                 self.marks.append(_fjcore.prof_mark())
 

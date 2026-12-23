@@ -40,12 +40,8 @@ from doomfj.reference_model import (ReferenceModel, SimState, build_scene,     #
                                     spawn_state)
 from doomfj.wad import WadFile                                                 # noqa: E402
 from doomfj.wall_renderer import STANDALONE_POLLS                              # noqa: E402
-from flipjump.interpreter.io_devices.KeyboardIO import (KeyboardIO, KeyEvent,  # noqa: E402
-                                                        ScriptedKeyEventSource)
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen            # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.interpreter.io_devices.pygame_window import PcIO                 # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import (InMemoryScreen, IOReadOnEOF, KeyboardIO, KeyEvent, PcIO,  # noqa: E402
+                      ScriptedKeyEventSource)
 
 K_FWD, K_BACK, K_LEFT, K_RIGHT = 0x77, 0x73, 0x61, 0x64
 KEY_NAMES = ("forward", "back", "turn_left", "turn_right")
@@ -79,8 +75,8 @@ class Recording(InMemoryScreen):
         super().__init__(**kw)
         self.frames = []
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
 
 
@@ -134,7 +130,7 @@ def run(fjm, frames):
     screen = Recording()
     keyboard = Stopper(ScriptedKeyEventSource(events(frames)), screen, frames)
     io = PcIO(screen, keyboard)                 # the SAME composition `fj --io pc` builds
-    io.attach_memory(NativeDeviceMemory(core, runner.width))
+    core.attach_device(io)
     _c, ops, _e, _l, _p = core.run(io.read_bit, io.write_bit, IOReadOnEOF, last_ops_length=0)
     out = (list(screen.frames), ops)
     del core, screen, io, runner

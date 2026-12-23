@@ -206,3 +206,90 @@ def test_a_table_with_the_mover_cells_probes_them(tmp_path):
     assert p.check_known(_known()) == []
     assert [b[0] for b in p.check_known(dict(_known(), lstate=(0, 3)))] == ["lstate"]
     assert [b[0] for b in p.check_known(dict(_known(), fswitch=1))] == ["fswitch"]
+
+
+# -- GameBinary.run's keyboard: scripts/play.py decides each frame's keys while the binary runs ------------------------
+
+class _ReadingCore:
+    """the engine's part of GameBinary.run with no program: `before` runs, then 12 input bits are read"""
+
+    def __init__(self, before=lambda: None):
+        self.before, self.bits, self.attached = before, [], []
+
+    def reset(self):
+        pass
+
+    def attach_device(self, io_device):
+        self.attached.append(io_device)
+        io_device.attach_memory(self)                   # the engine's memory attaches its device memory
+
+    def run(self, read_bit, write_bit, eof, last_ops_length=0):
+        self.before()
+        self.bits = [read_bit() for _ in range(12)]
+        return 0, len(self.bits), None, [], 0.0
+
+
+def _binary(core):
+    binary = P.GameBinary.__new__(P.GameBinary)         # no .fjm: run only needs the core and its width
+    binary.core, binary.width = core, 32
+    return binary
+
+
+KEY_A_DOWN = [True, False, False, True] + [bool(0x41 >> i & 1) for i in range(8)]     # the status hex 9, then the key
+
+
+def test_run_reads_its_events_through_the_scripted_keyboard():
+    from flipjump import KeyEvent
+    core = _ReadingCore()
+    _binary(core).run(1, [KeyEvent(0, True, 0x41)])
+    assert core.bits == KEY_A_DOWN
+
+
+def test_run_reads_a_given_key_source_and_the_events_it_gets_during_the_run():
+    from flipjump import KeyEvent, ScriptedKeyEventSource
+    source = ScriptedKeyEventSource([])
+    core = _ReadingCore(before=lambda: source.events.append(KeyEvent(0, True, 0x41)))
+    _binary(core).run(1, key_source=source)
+    assert core.bits == KEY_A_DOWN
+
+
+# -- the engine's memory, through flipjump's public names: the devices are attached to it, and the harness's own view
+#    of it is the one a device is attached -------------------------------------------------------------------------
+
+def test_run_attaches_its_devices_to_the_engine_memory():
+    core = _ReadingCore()
+    _binary(core).run(1)
+    assert [type(device).__name__ for device in core.attached] == ["PcIO"]
+
+
+def test_the_harness_reads_and_writes_the_engine_memory_through_its_view():
+    native = pytest.importorskip("flipjump.native")
+    core = native.Memory(32)
+    core.add_segment(0, 8)
+    core.set_words(0, [5, 6, 7])
+    view = _binary(core).memory()
+    assert (view.memory_width, view.read_word(2)) == (32, 7)
+    view.write_word(1, 9)
+    assert core.get_word(1) == 9
+
+
+def test_the_lean_loader_reads_the_words_flipjump_reads(tmp_path):
+    """GameBinary's default loader hands the .fjm's bytes to the engine itself (the game's words as a dict are
+    several GB), so the engine's memory is held to flipjump's own reader here, on a small program with a detached,
+    zero-padded segment, at every .fjm version -- the relative-jump ones too"""
+    pytest.importorskip("flipjump.native")
+    import flipjump as fj
+    source = tmp_path / "p.fj"
+    source.write_text("stl.startup\nstl.output 'A'\nhex.xor 4, a, b\nstl.loop\n"
+                      "a: hex.vec 4, 0x1234\nb: hex.vec 4, 0xf0\n"
+                      "segment 0x40000\nc: hex.vec 2, 0xab\n;c\nreserve 64*dw\n")
+    for version in fj.FJMVersion:
+        fjm = tmp_path / ("%s.fjm" % version.name)
+        fj.assemble([source], fjm, memory_width=32, fjm_version=version, show_progress=False)
+        core = P._lean_core(fjm, 1 << 16)
+        want = fj.read_fjm_memory(fjm)
+        segments = fj.read_fjm_header(fjm).segments
+        assert len(segments) >= 2 and any(word for word in want.values()), version
+        for seg_start, seg_len, _data_start, _data_len in segments:
+            got = [core.get_word(address) for address in range(seg_start, seg_start + seg_len)]
+            assert got == [want.get(address, 0) for address in range(seg_start, seg_start + seg_len)], version

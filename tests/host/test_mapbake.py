@@ -132,8 +132,8 @@ def test_compiled_streams_assemble_flat(tmp_path):
     p = tmp_path / "map.fj"
     p.write_text(prog, encoding="utf-8")
     out = tmp_path / "map.fjm"
-    fj.assemble([p.resolve()], out, memory_width=W, print_time=False)
-    term = fj.run(out, print_time=False, print_termination=False)
+    fj.assemble([p.resolve()], out, memory_width=W, show_progress=False)
+    term = fj.run(out, show_progress=False, print_termination=False)
     assert str(term.storage_mode) == "flat"  # R4
 
 
@@ -243,7 +243,7 @@ def test_bsp_code_e1m1_order_byte_exact_vs_oracle(tmp_path):
     out = tmp_path / "e1m1_bsp.fjm"
     consts = Config().emit_fj_consts(tmp_path / "fj_consts.fj")
     t = time.perf_counter()
-    fj.assemble([consts.resolve(), FRAME_RENDER_FJ.resolve(), PROJECTION_FJ.resolve(), p.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), FRAME_RENDER_FJ.resolve(), PROJECTION_FJ.resolve(), p.resolve()], out, memory_width=W, show_progress=False)
     assemble_s = time.perf_counter() - t
     assert assemble_s < 120, f"E1M1 BSP-as-code assemble {assemble_s:.0f}s exceeds the R-2 CI guard"
     rm = ReferenceModel()
@@ -271,7 +271,7 @@ def test_bsp_code_e1m1_order_byte_exact_vs_oracle(tmp_path):
     pb.write_text(bad, encoding="utf-8")
     outb = tmp_path / "e1m1_bsp_bad.fjm"
     fj.assemble([consts.resolve(), FRAME_RENDER_FJ.resolve(), PROJECTION_FJ.resolve(),
-                 pb.resolve()], outb, memory_width=W, print_time=False)
+                 pb.resolve()], outb, memory_width=W, show_progress=False)
     parted = [v for v in views if not fj.run_test_output(
         outb, f"{v[0]}\n{v[1]}\n".encode(),
         "".join(f"{s:04x}\n" for s in rm.bsp_render_order(cmap, *v)).encode(), should_raise_assertion_error=False)]
@@ -389,7 +389,7 @@ def test_bsp_descend_point_location_exact_vs_oracle(tmp_path):
         p.write_text(text + "dscleaf: hex.vec 4\n", encoding="utf-8")
         out = tmp_path / f"{name}.fjm"
         fj.assemble([consts.resolve(), FRAME_RENDER_FJ.resolve(), PROJECTION_FJ.resolve(),
-                     p.resolve()], out, memory_width=W, print_time=False)
+                     p.resolve()], out, memory_width=W, show_progress=False)
         # one point a run (as the walk test above): the program stops after its walk
         return all(fj.run_test_output(out, f"{x}\n{y}\n".encode(), f"{rm.point_in_subsector(cmap, x, y):04x}\n".encode(),
                                       should_raise_assertion_error=False) for x, y in pts)

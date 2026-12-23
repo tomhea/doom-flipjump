@@ -12,7 +12,6 @@ ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                   # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO             # noqa: E402
 from doomfj.config import Config                                        # noqa: E402
 from doomfj.harness import W                                            # noqa: E402
 from doomfj.lut_generator import generate_emit_dispatch_table_fj        # noqa: E402
@@ -59,10 +58,10 @@ def main():
     out = tmp / "feas0.fjm"
     t0 = time.time()
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     t1 = time.time()
-    io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(b"")
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     print("assemble %.1fs  run %.2fs  ops %d" % (t1 - t0, time.time() - t1, term.op_counter))
     print("output", list(io.get_output(allow_incomplete_output=True)))
 

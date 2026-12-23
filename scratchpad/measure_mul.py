@@ -21,8 +21,8 @@ def run_ops(body_lines, n, tmp, data=()):
     ])
     p = tmp / "m.fj"; p.write_text(main, encoding="utf-8")
     out = tmp / "m.fjm"
-    fj.assemble([p], out, memory_width=W, print_time=False)
-    return fj.run(out, print_time=False, print_termination=False).op_counter
+    fj.assemble([p], out, memory_width=W, show_progress=False)
+    return fj.run(out, show_progress=False, print_termination=False).op_counter
 
 
 def per_call(body, tmp, data=(), lo=200, hi=600):

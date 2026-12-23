@@ -8,8 +8,7 @@ REFUSED by it -- those are the negative controls (R9) that show the round trip c
 import random
 
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.utils.exceptions import IODeviceException
+from flipjump import InMemoryScreen, IODeviceException
 
 from doomfj import screenwire as SW
 
@@ -29,8 +28,8 @@ def _boot(width, height):
 # ---- the numbers ---------------------------------------------------------------------------------------------------
 def test_the_opcodes_are_the_apis():
     assert (SW.OP_INIT_SCREEN, SW.OP_DEFINE_PALETTE, SW.OP_SET_MAX_FPS, SW.OP_SET_WINDOW_TITLE, SW.OP_SET_WINDOW_ICON,
-            SW.OP_SELECT_PALETTE, SW.OP_BUILTIN_PALETTE, SW.OP_DRAW_RAW, SW.OP_DRAW_COLLINES, SW.OP_PRESENT) == (
-        0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x10, 0x11, 0x1F)
+            SW.OP_SELECT_PALETTE, SW.OP_BUILTIN_PALETTE, SW.OP_MESSAGE, SW.OP_DRAW_RAW, SW.OP_DRAW_COLLINES,
+            SW.OP_PRESENT) == (0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x10, 0x11, 0x1F)
     assert (SW.END, SW.KEEP, SW.COPY, SW.RESERVED_ROW) == (0xFF, 0xFE, 0xFD, 0xFC)
     assert (SW.END_CMD, SW.RESERVED_COLUMN) == (0xFF, 0xFE)
 
@@ -141,6 +140,18 @@ def test_palettes_select_and_the_chrome_decode_on_the_device():
     assert screen.frame_count == 2
     assert screen.window_title == "DOOM" and screen.max_fps == 35
     assert list(screen.palette) == red
+
+
+def test_a_message_is_kept_whole_on_the_device_and_is_not_parsed():
+    """before the screen is set up too; one whose bytes are opcodes and tokens, an empty one, and one whose length
+    needs both of its bytes"""
+    opcodes = bytes([SW.OP_PRESENT, 0x00, SW.OP_INIT_SCREEN, SW.END_CMD])
+    long = bytes(i & 0xFF for i in range(300))
+    grid = [3] * (16 * 12)
+    screen = _decode(SW.message(opcodes) + _boot(16, 12) + SW.message(b"") + SW.frame(grid, 16, 12)
+                     + SW.message(long))
+    assert screen.messages == [opcodes, b"", long]
+    assert screen.frame_count == 1 and list(screen.pixel_indices) == grid
 
 
 # ---- the negative controls: the device refuses a stream off the API ------------------------------------------------

@@ -53,7 +53,7 @@ def fjm_words(tmp, name, body):
     src.write_text("\n".join(["stl.startup_and_init_all", ";_end", *body, "_end:", "    stl.loop",
                               ""]), encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([src], out, memory_width=W, print_time=False)
+    fj.assemble([src], out, memory_width=W, show_progress=False)
     s = read_fjm_size(out)
     return s.data_words, s.span_words
 

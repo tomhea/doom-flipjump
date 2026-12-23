@@ -205,7 +205,7 @@ other — CR-2026-09-07. Both columns are recomputed above: 51,094,744/2^26 = 0.
 binary and stays as history — the 2026-09-07 note is about that binary, which is simply no longer
 "today". blocked25 is **the `game` tier** — the same tier as the row above (`docs/ship-gate.md`
 §1b's build command is `... -- game --out build/doom_e1m1_<name>.fjm --pool-base ...`) — with the
-assembler's BlockPool pass on, and it is the first row whose span and whose word count are
+assembler's TablePool pass on, and it is the first row whose span and whose word count are
 DIFFERENT numbers, because the pass puts the lookup tables in a pool far above the program, so the
 image is 424,743 segments and not one. So a reader comparing 51,094,744 → 96,009,696 is reading a
 wider ADDRESS WINDOW, not a program that grew by 45M words: blocked25's payload is **43,657,732**
@@ -295,7 +295,7 @@ So the **52,351,964** words of span that hold nothing are **22,804,602** between
 program and the pool base, and **29,547,362** of PADDING INSIDE THE BLOCKS — that second figure is
 the "size + alignment pad" R4 asks this ledger to sum, and it needs no build. ⚠ It is **not** waste
 *between* blocks, and an earlier draft of this note both said it was and declared the pad
-underivable: `BlockPool._preallocate` allocates blocks BIGGEST FIRST with each aligned to its own
+underivable: `TablePool._preallocate` allocates blocks BIGGEST FIRST with each aligned to its own
 power-of-two size, and its docstring says why — allocating them in "encounter order leaves a hole in
 front of each one, up to a whole block's worth", whereas "in descending size each block lands on an
 address the previous ones already aligned past". The line that MEASURES that is
@@ -325,7 +325,7 @@ is summed from — its C5 control):
   one-bucket block.)
 * **unused slots — 20,301,536 words, 68.7%.** A bucket's slots are its table count rounded up to a
   power of two, times `--spread 2` for a group above `--spread-min-count 256`, so every slot past
-  the count is never written. `BlockPool.__init__` states the consequence for this ledger out loud:
+  the count is never written. `TablePool.__init__` states the consequence for this ledger out loud:
   "unused slots emit no data, so it costs span, not data".
 * **slot width + declined tables — 940,194 words, 3.2%.** Every slot is as wide as its bucket's
   widest table (`_bucket_layout`: "most of a mixed group's block is width padding"), and a table
@@ -390,7 +390,7 @@ there is no transcript of that day's assert to point at.
 Two things the pair does NOT cover, plainly. **The payload**: the 32.53% the owner's size target is
 measured on is asserted nowhere in the build (`gamespeed.py` is what checks it). **And the pool
 window**, which nothing refuses: a `--pool-base`/`--span-bits` pair reaching past 2^27 words is
-CLAMPED, not rejected — `BlockPool._preallocate` takes
+CLAMPED, not rejected — `TablePool._preallocate` takes
 `limit = min(1 << memory_width, pool_base + span_bits)` and `TablePool._cheapest_offsets` clamps
 `reach` the same way — and the groups that then do not fit go into `broken_groups` and "stay inline
 everywhere", which is silent except for the preflight's `*** N GROUPS GET NO BLOCK` line and the
@@ -433,7 +433,7 @@ from 940,194 to 434,338 words (-54%); most of the pad's fall is elsewhere, in th
 ⚠ **THE BLOCKED28 ROW, 2026-09-27.** blocked27's PROGRAM -- the same emitted source, the same
 counts cache -- placed with PIN PROTECTION (M7 P1.1, `docs/gp-pin-protection.md`): the build line
 gains `--pin-heat scratchpad/12m/heat_blocked27.json.gz` (`docs/ship-gate.md` §1b), and
-flipjump's BlockPool (tomhea/flipjump#363) places that list's 20 hot groups FIRST, in heat order,
+flipjump's TablePool (tomhea/flipjump#363) places that list's 20 hot groups FIRST, in heat order,
 and only then the rest biggest-first. That breaks the property the notes above lean on: with the
 hot groups out of size order, a block CAN sit behind a hole, and `demand == extent` no longer holds.
 `poolmap.py` now prices a heat build (`--heat`, the 1b list by default; a HOLES line, carried by the
@@ -1072,7 +1072,7 @@ Per handoff §H / §3.5. Top to bottom:
 - **Data & layout:** fixtures (golden frames, event scripts, table fixtures) in-repo (Freedoom-derived where redistributable).
 - **Time / Space:** CI cost.
 - **Testing:** harness self-checked on a trivial program.
-- **Open Qs:** *(resolved S2)* `PcIO.headless(events_file, frames_dir)` **exists** — `flipjump.interpreter.io_devices.pygame_window.PcIO.headless`, signature exactly as the handoff §1.1 states; `InMemoryScreen` is screen-only (no input), so input+screen headless replay uses `PcIO.headless`. Residual: it **requires pygame** (not supported on Windows py3.14; py3.13 OK — §H), so CI pins a supported interpreter.
+- **Open Qs:** *(resolved S2)* `PcIO.headless(events_file, frames_dir)` **exists** — `flipjump.PcIO.headless`, signature exactly as the handoff §1.1 states; `InMemoryScreen` is screen-only (no input), so input+screen headless replay uses `PcIO.headless`. Residual: it **requires pygame** (not supported on Windows py3.14; py3.13 OK — §H), so CI pins a supported interpreter.
 
 ### FJ-side (the game program)
 

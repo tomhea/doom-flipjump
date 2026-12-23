@@ -34,7 +34,7 @@ if not FJM.exists():
                                          "frame_render.fj", "plane_render.fj", "plane_bands.fj",
                                          "stream_render.fj")]
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], p.resolve()],
-                FJM, memory_width=W, print_time=False)
+                FJM, memory_width=W, show_progress=False)
     print("assembled + cached", flush=True)
 
 vx, vy, va = 664, 291, 0x18000000
@@ -45,7 +45,7 @@ want = bytes(rm.render_wall_frame(SimState(vx << 16, vy << 16, va, "E1M1"), scen
                                   wall_noise=True, near_steps=True, stack_steps=True,
                                   things=True, sprite_wad=art, steps_out=so, things_out=to, sky=True, bbox_cull=True, degrade=True))
 scr = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
-fj.run(FJM, io_device=scr, print_time=False, print_termination=False, flat_max_words=1 << 26)
+fj.run(FJM, io_device=scr, show_progress=False, print_termination=False, flat_max_words=1 << 26)
 got = bytes(scr.pixel_indices)
 print("diff total:", sum(1 for a, b in zip(want, got) if a != b))
 

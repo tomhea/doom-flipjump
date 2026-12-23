@@ -18,7 +18,7 @@ THE CONTROLS, and what each would let through if it were dropped:
   * `test_neighbours_untouched` -- the stride is ONE cell, so a clear one bit too wide lands in the
     next entry and is invisible to a test that only reads the cells it cleared.
   * `test_second_call_on_the_same_cell_still_works` -- the macro re-points
-    `hex.pointers.ret_after_read_byte` and must put it back. If it did not, the FIRST call would
+    `hex.pointers.ret_after_read_narrow` and must put it back. If it did not, the FIRST call would
     still pass and every later one would run off. The reset issues 1,002 of these in a row.
 """
 import sys
@@ -27,8 +27,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.fjm_run import IOReadOnEOF
-from flipjump.utils.functions import load_debugging_labels
 
 from doomfj.fastrun import FjmRunner, _fjcore
 from doomfj.harness import W
@@ -54,9 +52,9 @@ def run_clear(n, values, clear=True, repeats=1):
     src = tmp / "p.fj"
     src.write_text("\n".join(lines) + "\n", encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, print_time=False,
+    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
     base = min(v for k, v in labels.items() if k == "arr" or k.endswith(":arr")) // W
 
     r = FjmRunner(out, flat_max_words=1 << 24)
@@ -65,7 +63,7 @@ def run_clear(n, values, clear=True, repeats=1):
         core.add_segment(s, ln)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     return [core.get_word(base + 2 * i + 1) >> VAL_SHIFT for i in range(n + 2)]
 
 
@@ -138,9 +136,9 @@ def run_rw(n, values, mode):
     src = tmp / "p.fj"
     src.write_text(chr(10).join(lines) + chr(10), encoding="utf-8")
     out, dbg = tmp / "p.fjm", tmp / "p.fjd"
-    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, print_time=False,
+    fj.assemble([M1_FJ.resolve(), src.resolve()], out, memory_width=W, show_progress=False,
                 debugging_file_path=dbg)
-    labels = load_debugging_labels(dbg)
+    labels = fj.load_debugging_labels(dbg)
 
     def base(name):
         return min(v for k, v in labels.items() if k == name or k.endswith(":" + name)) // W
@@ -151,7 +149,7 @@ def run_rw(n, values, mode):
         core.add_segment(sg, ln)
     for st, vals in r._runs:
         core.set_words(st, vals)
-    core.run(lambda: 0, lambda _b: None, IOReadOnEOF, last_ops_length=0)
+    core.run(lambda: 0, lambda _b: None, fj.IOReadOnEOF, last_ops_length=0)
     arr = [core.get_word(base("arr") + 2 * i + 1) >> VAL_SHIFT for i in range(n + 2)]
     got = ([core.get_word(base("out") + 2 * i + 1) >> VAL_SHIFT for i in range(n)]
            if mode == "read" else None)

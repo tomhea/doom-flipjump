@@ -21,7 +21,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.config import Config
 from doomfj.harness import W
@@ -60,9 +59,9 @@ def _run(tmp, tag, text):
     out = tmp / f"{tag}.fjm"
     consts = Config().emit_fj_consts(tmp / "fj_consts.fj")        # sim.fj's pad constants
     fj.assemble([consts.resolve(), SIM.resolve(), src.resolve()], out,
-                memory_width=W, print_time=False)
-    io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+                memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return io.get_output(allow_incomplete_output=True).decode("ascii").split()
 
 

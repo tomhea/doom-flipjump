@@ -137,10 +137,9 @@ def _run(tmp_path, name, w, think, land, parts):
     out = tmp_path / ("%s.fjm" % name)
     fj.assemble([consts.resolve(), (FJ / "projection.fj").resolve(),
                  (FJ / "frame_render.fj").resolve(), (FJ / "sim.fj").resolve(), p.resolve()], out,
-                memory_width=W, print_time=False)
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+                memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     lines = io.get_output(allow_incomplete_output=True).decode("ascii").split("\n")
     nt = len(think)
     got_think = [[(int(t[:2], 16), int(t[2:10], 16), int(t[10:], 16)) for t in ln.split()] for ln in lines[:nt]]

@@ -14,7 +14,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import aimcode as AC
 from doomfj import doors as D
@@ -111,14 +110,14 @@ def _rec_run(tmp_path, leaf):
     out = tmp_path / "rec.fjm"
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), (FJDIR / "frame_render.fj").resolve(),
-                 (FJDIR / "projection.fj").resolve(), src.resolve()], out, memory_width=W, print_time=False)
+                 (FJDIR / "projection.fj").resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     recs = _records()
     feed = b""
     for k, before, after, sids, ledge in recs:
         feed += bytes([1, k]) + bytes(lc[0] for lc in ledge) + b"".join(bytes(lc[1]) for lc in ledge)
         feed += bytes(before) + bytes(sids) + bytes(after)
-    io = FixedIO(feed + bytes([0]))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed + bytes([0]))
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:AC.NCOLS]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]]
     return got, [_ref(*r) for r in recs], recs
@@ -277,14 +276,14 @@ def _press_run(tmp_path, gun_mut=None, mel_mut=None, switch=False):
     tab = tmp_path / "wpo.fj"
     tab.write_text(WC.shot_table_fj(), encoding="utf-8")
     fj.assemble([consts.resolve(), src.resolve(), tab.resolve()], out,
-                memory_width=W, print_time=False)
+                memory_width=W, show_progress=False)
     recs = _press_records(specs, nd)
     slots = sorted({d for _s, sl, _w in specs for d in sl})
     feed = b""
     for sid, melee, ds, on in recs:
         feed += bytes([1, sid, melee, on]) + b"".join(bytes(ds[d]) for d in slots)
-    io = FixedIO(feed + bytes([0]))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed + bytes([0]))
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]
     want = []
     for r in recs:

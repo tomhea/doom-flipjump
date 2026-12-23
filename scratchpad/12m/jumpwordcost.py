@@ -56,20 +56,19 @@ class _Recorder:
 
 
 def measure(fjm, frames):
-    from flipjump.fjm.fjm_reader import Reader
+    from flipjump import read_fjm_header, read_fjm_memory
     from flipjump.interpreter.fjm_run import run as fjm_run
     from m2_std_gate import MENU_FRAMES, Recording, Stopper, ScriptedKeyEventSource, PcIO
     from gamespeed import events_for, script
 
-    reader = Reader(fjm)
-    memory = reader.get_memory()
-    rec = _Recorder(memory, reader.memory_width)
+    memory = read_fjm_memory(Path(fjm))
+    rec = _Recorder(memory, read_fjm_header(Path(fjm)).memory_width)
 
     per_frame = [{} for _ in range(MENU_FRAMES)] + script(0, frames)
     screen = Recording()
     keyboard = Stopper(ScriptedKeyEventSource(events_for(per_frame)), screen, len(per_frame))
     io = PcIO(screen, keyboard)
-    term = fjm_run(Path(fjm), io_device=io, print_time=False, flat_max_words=1 << 27,
+    term = fjm_run(Path(fjm), io_device=io, show_progress=False, flat_max_words=1 << 27,
                    breakpoint_handler=rec)
     return rec, term, len(screen.frames)
 

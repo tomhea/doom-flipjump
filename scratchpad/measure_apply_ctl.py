@@ -24,7 +24,6 @@ from doomfj.harness import W                                              # noqa
 from doomfj.lut_generator import generate_emit_dispatch_table_fj          # noqa: E402
 from doomfj.texturecompiler import colormap_values, compile_colormap, _index_nibbles  # noqa: E402
 from doomfj.wad import WadFile                                            # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO               # noqa: E402
 
 tmp = Path(tempfile.mkdtemp())
 
@@ -41,8 +40,8 @@ def run_ops(table_text, call_lines, decls, idx_width, n, tag):
     ])
     p = tmp / ("%s.fj" % tag); p.write_text(main, encoding="utf-8")
     out = tmp / ("%s.fjm" % tag)
-    fj.assemble([p], out, memory_width=W, print_time=False)
-    term = fj.run(out, io_device=FixedIO(b""), print_time=False, print_termination=False)
+    fj.assemble([p], out, memory_width=W, show_progress=False)
+    term = fj.run(out, io_device=fj.FixedIO(b""), show_progress=False, print_termination=False)
     return term.op_counter
 
 

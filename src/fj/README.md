@@ -1,6 +1,6 @@
 # `src/fj/` — the hand-written FlipJump
 
-Read this before opening anything else. **5 of these 11 files are the program.** The fixed-point math, the constant-array reads and the screen commands are the stl's (`hex.fixed_mul_low`, `hex.mul_low`, `hex.fixed_div`, `hex.mul_const`, `hex.read_entry*`, `screen.*`; the Python side's numbers are `doomfj/screenwire.py`).
+Read this before opening anything else. **5 of these 11 files are the program.** The fixed-point math, the constant-array reads and the screen commands are the stl's (`hex.fixed_mul_unrolled`, `hex.mul_unrolled`, `hex.fixed_div`, `hex.mul_const`, `hex.read_entry*`, `screen.*`; the Python side's numbers are `doomfj/screenwire.py`).
 
 Everything else in the shipped image is machine-written into `build/generated_loop/` — see
 [the generated side](#the-generated-side) at the bottom.

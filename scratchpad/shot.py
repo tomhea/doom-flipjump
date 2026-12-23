@@ -61,7 +61,7 @@ scr = None
 for tic in range(args.tics + 1):
     keys = args.keys if tic < args.tics else 0        # the SHOT itself is a still frame
     scr = StreamScreen(stdin=encode_feed(st[0], st[1], st[2], keys) + POS
-                       + encode_bindings(binds) + VIS, n_things=len(rt))
+                       + encode_bindings(binds) + VIS)
     ops = r.run(scr)
     st = scr.state
     if scr.bindings:

@@ -36,9 +36,7 @@ from doomfj.fixedpoint import _signed                                          #
 from doomfj.wad import WadFile                                                 # noqa: E402
 from doomfj.wireformat import (encode_bindings, encode_feed, encode_things,    # noqa: E402
                                encode_visibility)
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen            # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory   # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                              # noqa: E402
+from flipjump import InMemoryScreen, IOReadOnEOF                               # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                # noqa: E402
 
 CMD_INIT, CMD_STATE, CMD_THINGS = 0x01, 0x10, 0x11
@@ -67,8 +65,8 @@ class TapScreen(StreamScreen):
             self.host_only.append((end - 1, end, "0x01 flush_mode extension"))
         return super()._execute_command(command, payload)
 
-    def _present(self):
-        super()._present()
+    def present(self):
+        super().present()
         self.frames.append(bytes(self.pixel_indices))
 
 
@@ -96,8 +94,8 @@ def _Recording(base):
             super().__init__(**kw)
             self.frames = []
 
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             self.frames.append(bytes(self.pixel_indices))
 
     return Recording
@@ -147,14 +145,13 @@ def main():
         core.add_segment(seg, n)
     for start, vals in runner._runs:
         core.set_words(start, vals)
-    lab = TapScreen(stdin=blob, n_things=len(runtime))
-    lab.attach_memory(NativeDeviceMemory(core, runner.width))
+    lab = TapScreen(stdin=blob)
+    core.attach_device(lab)
     _c, ops, _e, _l, _p = core.run(lab.read_bit, lab.write_bit, IOReadOnEOF, last_ops_length=0)
     tap, host_only, lab_frames = bytes(lab.tap), list(lab.host_only), list(lab.frames)
     # the core stays alive: `set_palette` (0x02) is a DMA read, so the upstream replay needs the
     # SAME memory the run left behind -- the palette is static data the reset restores, so this is
     # the image a standalone build would present from.
-    memory = NativeDeviceMemory(core, runner.width)
     print(f"  {ops:,} ops -> {len(lab_frames)} frame(s), {len(tap):,} output bytes")
     assert len(lab_frames) == len(views), f"{len(lab_frames)} frames presented, want {len(views)}"
 
@@ -177,15 +174,15 @@ def main():
     # CONTROL: the LAB decoder on a stream reshaped the SAME way except for the flush bytes
     # (which it needs and upstream must not have). If this differs from the run's own frames, the
     # host-echo removal is what is wrong -- a different bug that looks identical in a pixel diff.
-    control = _Recording(StreamScreen)(n_things=len(runtime))
-    control.attach_memory(memory)
+    control = _Recording(StreamScreen)()
+    core.attach_device(control)
     feed(control, standalone_stream(tap, [h for h in host_only if h[2].startswith("0x1")]))
     ctl_ok = control.frames == lab_frames
     print(f"  CONTROL (lab decoder, host echoes dropped): "
           f"{'ok' if ctl_ok else 'THE ECHO REMOVAL IS WRONG'}  {len(control.frames)} frame(s)")
 
     upstream = _Recording(InMemoryScreen)()
-    upstream.attach_memory(memory)
+    core.attach_device(upstream)
     feed(upstream, stream)
 
     print("")

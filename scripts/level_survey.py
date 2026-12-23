@@ -1174,7 +1174,7 @@ class Survey:
         """the 2^27-word HARD limit (the owner, 2026-10-19). Two layouts of the same estimate: (a) the shipped knobs --
         the pool from --pool-base 0x80000000 (word 2^26), so the main stream must stay under 2^26 and the pool's span
         under 2^26 more; spread 1's plain pool spans ~1.87x its tables (E1M2 r4: 56.46M for 30.15M); (b) the pool base
-        right after the main stream with BlockPool(pack=True) (build_blocked --pack-blocks, flipjump block-pack):
+        right after the main stream with TablePool(pack=True) (build_blocked --pack-blocks, flipjump block-pack):
         ~1.11x at spread 1 (E1M2's census: 33.37M), ~2.1x at spread 2 (64.12M)"""
         main, pool = self.size_estimate()
         lim, half = 1 << 27, 1 << 26

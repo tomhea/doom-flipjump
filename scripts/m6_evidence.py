@@ -28,8 +28,8 @@ def _ops(idiom: str, nlookups: int) -> dict:
         src = Path(d) / "p.fj"
         src.write_text(prog, encoding="utf-8")
         out = Path(d) / "p.fjm"
-        fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
-        term = fj.run(out, print_time=False, print_termination=False)
+        fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
+        term = fj.run(out, show_progress=False, print_termination=False)
     return {"op_counter": term.op_counter, "storage_mode": str(term.storage_mode)}
 
 

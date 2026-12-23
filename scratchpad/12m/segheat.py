@@ -25,7 +25,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
-from flipjump.fjm import fjm_reader          # noqa: E402
+from flipjump import read_fjm_header        # noqa: E402
 
 
 def human(n):
@@ -40,9 +40,8 @@ def main():
     assert words_per_unit == 1, "need FJPROF_WORDS_PER_UNIT=1, got %d" % words_per_unit
     counts = memoryview(raw)[16:].cast("I")
 
-    r = fjm_reader.Reader(fjm_path)
-    segs = sorted((s.segment_start, s.segment_length) for s in r.memory_segments)
-    r.memory = {}                              # the word dict is ~4 GB; we only need the layout
+    # the header alone: the words are ~4 GB as a dict, and only the layout is needed
+    segs = sorted((start, length) for start, length, _data_start, _data_length in read_fjm_header(fjm_path).segments)
     starts = [a for a, _l in segs]
     print("segments        : %s" % human(len(segs)))
     print("image span      : %s words" % human(max(a + l for a, l in segs)))

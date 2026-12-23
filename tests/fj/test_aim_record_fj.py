@@ -30,7 +30,6 @@ import struct
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import aimcode as AC
 from doomfj.config import GAME_CFG
@@ -213,7 +212,7 @@ def _run(tmp_path, name, mut=None, barrels=False, wide=False):
     from pathlib import Path
     fjdir = Path(__file__).resolve().parents[2] / "src" / "fj"
     fj.assemble([consts.resolve(), (fjdir / "frame_render.fj").resolve(),
-                 (fjdir / "projection.fj").resolve(), src.resolve()], out, memory_width=W, print_time=False)
+                 (fjdir / "projection.fj").resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     recs = _records(barrels=barrels, wide=wide)
     feed = b""
     for tz, tx, xs, sid, rc, drawn, sids, tzs, spz, viewz, sphh, ledge in recs:
@@ -223,8 +222,8 @@ def _run(tmp_path, name, mut=None, barrels=False, wide=False):
         feed += bytes(lc[0] for lc in ledge) + b"".join(bytes(lc[1]) for lc in ledge)
         feed += bytes(drawn) + (b"".join(struct.pack("<H", s) for s in sids) if wide else bytes(sids))
         feed += b"".join(struct.pack("<H", t) for t in tzs)
-    io = FixedIO(feed + bytes([0]))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed + bytes([0]))
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:AC.NCOLS]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:N]]
     want = [_ref(*r) for r in recs]

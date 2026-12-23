@@ -25,8 +25,7 @@ for q in (ROOT / "tests", ROOT / "src", ROOT, ROOT / "scratchpad"):
 from doomfj.fastrun import FjmRunner, _fjcore                                    # noqa: E402
 from doomfj.wireformat import encode_feed_mapunits                               # noqa: E402
 from doomfj.wad import WadFile                                                   # noqa: E402
-from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory     # noqa: E402
-from flipjump.interpreter.fjm_run import IOReadOnEOF                             # noqa: E402
+from flipjump import IOReadOnEOF                                                 # noqa: E402
 from nb_validate import true_sector, _near_any_line                              # noqa: E402
 from tests.fj.stream_screen import StreamScreen                                  # noqa: E402
 
@@ -65,7 +64,7 @@ for i, (x, y, a) in enumerate(VPS):
     for st, vals in R._runs:
         core.set_words(st, vals)
     scr = StreamScreen(stdin=encode_feed_mapunits(x, y, a))
-    scr.attach_memory(NativeDeviceMemory(core, R.width))
+    core.attach_device(scr)
     _c, ops, _e, _l, _p = core.run(scr.read_bit, scr.write_bit, IOReadOnEOF, last_ops_length=0)
     rows.append((ops, x, y, a))
     if (i + 1) % 40 == 0:

@@ -43,7 +43,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 import flipjump as fj                                                     # noqa: E402
 from flipjump.utils.classes import RunStatistics                          # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 from doomfj.config import Config                                          # noqa: E402
 from doomfj.fixedpoint import _signed                                     # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
@@ -104,7 +103,7 @@ elif args.m14:
     print(f"emitted {sum(p.stat().st_size for p in prog):,} chars in "
           f"{time.time() - t0:.0f}s -> assembling (the ~25-minute part)", flush=True)
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC_M14], *[p.resolve() for p in prog]],
-                fjm, memory_width=W, print_time=False, debugging_file_path=dbg)
+                fjm, memory_width=W, show_progress=False, debugging_file_path=dbg)
     print(f"assembled + labelled in {time.time() - t0:.0f}s "
           f"({fjm.stat().st_size:,} bytes)", flush=True)
 else:
@@ -113,7 +112,7 @@ else:
     mp = out / "prof.fj"
     mp.write_text(main, encoding="utf-8")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], mp.resolve()], fjm,
-                memory_width=W, print_time=False, debugging_file_path=dbg)
+                memory_width=W, show_progress=False, debugging_file_path=dbg)
     print(f"assembled + labelled in {time.time() - t0:.0f}s", flush=True)
 
 if args.m14:
@@ -128,7 +127,7 @@ if args.m14:
     else:
         print(f"!! {ref.name} absent -- cannot confirm this is the swept binary", flush=True)
 
-labels = load_debugging_labels(dbg)            # {label_name: address}
+labels = fj.load_debugging_labels(dbg)            # {label_name: address}
 addrs = sorted(set(labels.values()))
 by_addr: dict = {}
 for name, a in labels.items():                 # keep one representative name per address
@@ -180,13 +179,13 @@ if args.m14:
             + encode_things([(t.x << 16, t.y << 16) for t in _draw])
             + encode_bindings([_rm.point_in_subsector(_cmap, t.x, t.y) for t in _draw])
             + encode_visibility([1] * _nvis))
-    screen = StreamScreen(stdin=feed, n_things=len(_draw))
+    screen = StreamScreen(stdin=feed)
     print(f"M14 wire: {len(_draw)} things, {len(feed)} bytes, WARM bindings, keys=0", flush=True)
 else:
     screen = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
 print(f"running {args.map} @ ({vx},{vy}) under the PYTHON loop -- this is the slow part", flush=True)
 t1 = time.time()
-term = fj.run(fjm, io_device=screen, profile=True, print_time=False, print_termination=False,
+term = fj.run(fjm, io_device=screen, profile=True, show_progress=False, print_termination=False,
               flat_max_words=1 << 26)
 total = sum(HIST.values()) + sum(WFLIP_BLAME.values())
 print(f"ran {total:,} ops in {time.time() - t1:.0f}s\n", flush=True)

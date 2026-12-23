@@ -22,7 +22,6 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                       # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO                 # noqa: E402
 from doomfj.config import Config                                            # noqa: E402
 from doomfj.harness import W                                                # noqa: E402
 from doomfj.lut_generator import (generate_emit_dispatch_table_fj, generate_bands_walk_fj,   # noqa: E402
@@ -306,13 +305,13 @@ def assemble_run(text, name, extra_fj=(), tmp=None, want_output=True):
     out = tmp / (name + ".fjm")
     fj.assemble([consts.resolve(), *[s.resolve() for s in SRC],
                  *[Path(e).resolve() for e in extra_fj], p.resolve()], out,
-                memory_width=W, print_time=False)
-    io = FixedIO(b"")
-    term = fj.run(out, io_device=io, print_time=False, print_termination=False)
-    cause = str(term.termination_cause)
+                memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"")
+    term = fj.run(out, io_device=io, show_progress=False, print_termination=False)
+    cause = term.termination_cause
     # a run that did not end in the program's own `stl.loop` is not a price (a bad pointer ends
     # the run early with FEWER ops -- which reads as a saving)
-    assert "loop" in cause.lower(), "%s ended with %s after %d ops" % (name, cause, term.op_counter)
+    assert cause == fj.TerminationCause.Looping, "%s ended with %s after %d ops" % (name, cause, term.op_counter)
     return term.op_counter, (io.get_output(allow_incomplete_output=True) if want_output else b"")
 
 

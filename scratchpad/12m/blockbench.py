@@ -48,9 +48,6 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 import flipjump as fj                                                    # noqa: E402
-from flipjump.interpreter.fjm_run import run as fjm_run                  # noqa: E402
-from flipjump.interpreter.io_devices.IODevice import IODevice            # noqa: E402
-from flipjump.utils.exceptions import IOReadOnEOF                        # noqa: E402
 from doomfj.harness import W                                             # noqa: E402
 from doomfj.config import Config                                         # noqa: E402
 
@@ -86,13 +83,13 @@ ns hexx {
 """
 
 
-class Capture(IODevice):
+class Capture(fj.IODevice):
     def __init__(self):
         self.bits = []
         self.out = bytearray()
 
     def read_bit(self):
-        raise IOReadOnEOF("no input")
+        raise fj.IOReadOnEOF("no input")
 
     def write_bit(self, b):
         self.bits.append(1 if b else 0)
@@ -143,12 +140,10 @@ def run(source):
         (t / "s.fj").write_text(NS + source, encoding="utf-8")
         out = t / "o.fjm"
         fj.assemble([consts.resolve(), (t / "s.fj").resolve()], out,
-                    memory_width=W, print_time=False)
+                    memory_width=W, show_progress=False)
         cap = Capture()
-        term = fjm_run(out, io_device=cap, print_time=False, flat_max_words=1 << 27)
-        # str(): termination_cause is an ENUM. Comparing it to "looping" directly is vacuously
-        # false, so `cause != "looping"` would pass whatever happened -- a control that fails open.
-        return term.op_counter, str(term.termination_cause), bytes(cap.out)
+        term = fj.run(out, io_device=cap, show_progress=False, print_termination=False, flat_max_words=1 << 27)
+        return term.op_counter, term.termination_cause, bytes(cap.out)
 
 
 def bench(ks):
@@ -192,8 +187,8 @@ def selftest():
     # C1 -- the blocked program must RUN, not just be cheap
     s_ops, s_cause, s_out = run(stock_program(1, show=True))
     b_ops, b_cause, b_out = run(blocked_program(1, show=True))
-    check("C1 the blocked program reaches stl.loop", b_cause == "looping", b_cause)
-    check("C1 ...and so does the stock one", s_cause == "looping", s_cause)
+    check("C1 the blocked program reaches stl.loop", b_cause == fj.TerminationCause.Looping, str(b_cause))
+    check("C1 ...and so does the stock one", s_cause == fj.TerminationCause.Looping, str(s_cause))
     check("C1 blocked computes 0x3 ^ 0x5 = 6", b_out and b_out[-1] & 0xF == 6, repr(b_out))
 
     # C2 -- the slope, not the total
@@ -207,10 +202,10 @@ def selftest():
 
     # C3 -- the alignment rule is load-bearing: a non-power-of-two block must break
     ops9, cause9, _ = run(blocked_program(9, block=9))
-    check("C3 a NON-power-of-two block breaks (index bits not clear)", cause9 != "looping",
+    check("C3 a NON-power-of-two block breaks (index bits not clear)", cause9 != fj.TerminationCause.Looping,
           "cause=%s" % cause9)
     ops16, cause16, _ = run(blocked_program(9, block=16))
-    check("C3 ...and the power-of-two block for the same K works", cause16 == "looping",
+    check("C3 ...and the power-of-two block for the same K works", cause16 == fj.TerminationCause.Looping,
           "cause=%s" % cause16)
 
     print("")

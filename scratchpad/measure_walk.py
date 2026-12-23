@@ -40,8 +40,8 @@ def run_ops(body_lines, n, tmp):
     p = tmp / "m.fj"
     p.write_text(main, encoding="utf-8")
     out = tmp / "m.fjm"
-    fj.assemble([PROJ, p], out, memory_width=W, print_time=False)
-    term = fj.run(out, print_time=False, print_termination=False)
+    fj.assemble([PROJ, p], out, memory_width=W, show_progress=False)
+    term = fj.run(out, show_progress=False, print_termination=False)
     return term.op_counter
 
 

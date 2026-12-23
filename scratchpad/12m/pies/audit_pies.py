@@ -176,7 +176,7 @@ def totals(games_runs, cal_runs, fjm):
     c = json.load(open(cal_runs))["runs"][0]["ops"]
     assert g[0]["name"] == "calibration" and g[0]["ops"] == c, (g[0], c)
     game_only = sum(r["ops"] for r in g) - 11 * c
-    from flipjump.fjm.fjm_reader import read_fjm_header          # flipjump's own reader: it reads every .fjm version
+    from flipjump import read_fjm_header                         # flipjump's own reader: it reads every .fjm version
     stored = sum(data_length for _start, _length, _data_start, data_length in read_fjm_header(Path(fjm)).segments)
     print("totals: game-only ops %s (per frame %.1f), stored words %s" % (format(game_only, ","), game_only / 1000,
                                                                           format(stored, ",")))

@@ -3,7 +3,7 @@
     python scratchpad/gp/probe.py --selftest            # R9: controls C0..C4 (takes the binary lock)
     python scratchpad/gp/probe.py --demo                # read a walk, inject a viewpoint (blocked27)
 
-WHAT IT IS. The harness holds a `device_memory` view (NativeDeviceMemory: read_word/write_word) for
+WHAT IT IS. The harness holds a `device_memory` view (what a device is attached: read_word/write_word) for
 the whole run, and the frame loop calls back into Python on every input bit and every present. So a
 gate can READ any cell of the running program by LABEL, and WRITE one, at a known point of the frame
 -- with no change to the program at all. That is what makes gates state-exact (plan section 9) and
@@ -17,7 +17,7 @@ API (see the class docstrings):
     probe.read_word(w) / write_word(w, v)                     # raw memory words
     probe.verify_known({key: value})                          # raises LabelTableRejected
     probe.frame_ops()                                         # per-frame ops, +/- 2^18 (below)
-    GameBinary(fjm).run(frames, events, probe, pre_run=fn) -> RunResult(frames, ops EXACT, ...)
+    GameBinary(fjm).run(frames, events, probe, pre_run=fn, key_source=src) -> RunResult(frames, ops EXACT, ...)
 
 WHEN THE HOOKS FIRE (the game frame is: 8 polls -> menu branch -> doors -> player -> render ->
 present -> M1 reset -> loop):
@@ -341,7 +341,7 @@ class Probe:
         that). Every probed cell's BASE (its jump word outside the value field) is recorded here;
         see _field for why a cell has one and what reading it later checks."""
         self.dm = device_memory
-        self.core = core if core is not None else getattr(device_memory, "_core_memory", None)
+        self.core = core
         self.readings = []
         self.frame = -1
         self.bases = {}
@@ -529,10 +529,21 @@ class Probe:
 # running the binary with the probe attached
 # ================================================================================================
 
+def _device_memory(core):
+    """the device memory `core` attaches to a device (read_word / write_word), for the harness itself"""
+    from flipjump import BrokenIO
+
+    class Keeps(BrokenIO):                           # a device that does no io: it only keeps what it is attached
+        def attach_memory(self, device_memory):
+            self.device_memory = device_memory
+
+    keeps = Keeps()
+    core.attach_device(keeps)
+    return keeps.device_memory
+
+
 def _devices():
-    from flipjump.interpreter.io_devices.KeyboardIO import KeyboardIO
-    from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-    from flipjump.utils.exceptions import IOReadOnEOF
+    from flipjump import InMemoryScreen, IOReadOnEOF, KeyboardIO
 
     class ProbeScreen(InMemoryScreen):
         """the stock headless screen + a snapshot of every presented frame + the present hook"""
@@ -542,8 +553,8 @@ def _devices():
             # `shown_palettes`, not `palettes`: that is the device's own (its 256 slots, reset by init_screen)
             self.frames, self.shown_palettes, self._probe = [], [], probe
 
-        def _present(self):
-            super()._present()
+        def present(self):
+            super().present()
             self.frames.append(bytes(self.pixel_indices))
             self.shown_palettes.append(hashlib.sha1(bytes(b for rgb in self.palette for b in rgb))
                                  .hexdigest()[:12])
@@ -584,40 +595,28 @@ class RunResult:
                                 # (EXIT on the main menu), EOF = the scripted frames ran out
 
 
-def _lean_fjm(path):
-    """(width, [(segment_start, segment_length, array('I') of the data words)]) -- flipjump's
-    fjm_reader._init_memory, vectorised: jump words of a RelativeJump/Compressed image are stored
-    relative to their own bit address and are rebuilt here the same way. The file is read by
-    flipjump's own lean loader (fjm_reader.read_fjm_raw: header, segments, decompressed data), so
-    version 4 -- flipjump 1.6.0's default, its segment table compressed too -- reads as 3 did (A11)."""
-    import numpy as np
-    from flipjump.fjm.fjm_reader import read_fjm_raw
-    header, data = read_fjm_raw(Path(path))
-    width, segs, relative = header.memory_width, header.segments, header.relative_jumps
-    if width != 32:
-        raise ValueError("the lean loader is written for w=32; use loader='fjmrunner'")
-    words = np.frombuffer(data, dtype="<u4")
-    assert array("I").itemsize == 4
-    out = []
-    for seg_start, seg_len, data_start, data_len in segs:
-        chunk = words[data_start:data_start + data_len].astype(np.uint64)
-        if relative:
-            pos = np.arange(1, data_len, 2, dtype=np.uint64) + np.uint64(seg_start)
-            chunk[1::2] = (chunk[1::2] + pos * np.uint64(width)) & np.uint64((1 << width) - 1)
-        a = array("I")
-        a.frombytes(chunk.astype("<u4").tobytes())
-        out.append((seg_start, seg_len, a))
-    return width, out
+def _lean_core(path, flat_max_words):
+    """the .fjm as an engine memory (flipjump.native.Memory), loaded as flipjump's own run loads it: the file's
+    decompressed bytes go to the engine a segment at a time (set_words_bytes, which also rebuilds the jump words a
+    version 2-4 image stores relative to their own address), so no Python object is made per word."""
+    import flipjump as fj
+    from doomfj.fastrun import _fjcore
+    header, data = fj.read_fjm_raw(Path(path))
+    core = _fjcore.Memory(header.memory_width, flat_max_words=flat_max_words)
+    for seg_start, seg_len, _data_start, _data_len in header.segments:
+        core.add_segment(seg_start, seg_len)
+    for seg_start, _seg_len, data_start, data_len in header.segments:
+        core.set_words_bytes(seg_start, data, data_start, data_len, header.version.relative_jumps)
+    return core
 
 
 class GameBinary:
     """A game .fjm loaded ONCE and run many times from its pristine image (the engine's
     freeze()/reset() snapshot, one memcpy per run -- the FjmRunner idiom).
 
-    loader="lean" (default) decodes the .fjm with numpy straight into the engine: ~0.4 GB of
-    Python-side memory instead of FjmRunner's dict of every word (several GB for this 43M-word
-    image). It mirrors flipjump's fjm_reader (header, segments, LZMA, relative jump words) and is
-    checked by selftest control C5, which replays gamespeed runs and requires the op totals the
+    loader="lean" (default) hands the .fjm's bytes straight to the engine (_lean_core), instead of
+    FjmRunner's dict of every word (several GB for this 43M-word image). It is checked by
+    tests/host/test_gp_probe_cells.py against flipjump's own reader, and by selftest control C5, which replays gamespeed runs and requires the op totals the
     ship-gate evidence recorded for these bytes, to the op. loader="fjmrunner" is the stock path."""
 
     def __init__(self, fjm=DEFAULT_FJM, flat_max_words: int | None = None, loader: str = "lean"):
@@ -632,13 +631,8 @@ class GameBinary:
         self.flat_max_words = flat_max_words or RENDER_FLAT_MAX_WORDS
         self.loader = loader
         if loader == "lean":
-            self.width, segments = _lean_fjm(self.fjm)
-            core = _fjcore.Memory(self.width, flat_max_words=self.flat_max_words)
-            for seg_start, seg_len, words in segments:
-                core.add_segment(seg_start, seg_len)
-            for seg_start, seg_len, words in segments:
-                core.set_words(seg_start, words)
-            del segments
+            core = _lean_core(self.fjm, self.flat_max_words)
+            self.width = core.memory_width
         else:
             from doomfj.fastrun import FjmRunner
             r = FjmRunner(self.fjm, flat_max_words=self.flat_max_words)
@@ -657,24 +651,23 @@ class GameBinary:
 
     def memory(self):
         """a device-memory view of the core, for reading the image outside a run"""
-        from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-        return NativeDeviceMemory(self.core, self.width)
+        return _device_memory(self.core)
 
-    def run(self, frames: int, events=(), probe: Probe | None = None, pre_run=None) -> RunResult:
-        from flipjump.interpreter.io_devices.KeyboardIO import ScriptedKeyEventSource
-        from flipjump.interpreter.io_devices.device_memory import NativeDeviceMemory
-        from flipjump.interpreter.io_devices.pygame_window import PcIO
+    def run(self, frames: int, events=(), probe: Probe | None = None, pre_run=None, key_source=None) -> RunResult:
+        """`key_source`: the keyboard's event source in place of `events`, for a caller that adds events to it while
+        the binary runs (scripts/play.py)"""
+        from flipjump import PcIO, ScriptedKeyEventSource
         ProbeScreen, ProbeKeyboard, IOReadOnEOF = _devices()
         self.core.reset()
         screen = ProbeScreen(probe)
-        kb = ProbeKeyboard(ScriptedKeyEventSource(list(events)), screen, frames, probe)
+        source = key_source if key_source is not None else ScriptedKeyEventSource(list(events))
+        kb = ProbeKeyboard(source, screen, frames, probe)
         io = PcIO(screen, kb)
-        # the probe's view of memory is the harness's own: the screen never reads program memory (flipjump
-        # io_devices/README.md), so it no longer keeps the view it is attached
-        dm = NativeDeviceMemory(self.core, self.width)
-        io.attach_memory(dm)
+        self.core.attach_device(io)
         if probe is not None:
-            probe.attach(dm, self.core)
+            # the probe's view of memory is the harness's own: the screen never reads program memory (flipjump
+            # io_devices/README.md), so it does not keep the view it is attached
+            probe.attach(self.memory(), self.core)
         if pre_run is not None:
             pre_run(probe)                       # e.g. the known-value check on the pristine image
         t = time.time()

@@ -19,7 +19,6 @@ for q in (ROOT / "tests", ROOT / "src", ROOT):
     sys.path.insert(0, str(q))
 
 import flipjump as fj                                                     # noqa: E402
-from flipjump.interpreter.io_devices.FixedIO import FixedIO               # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
 
 # (a, b) pairs: world_h-like (integer<<16, signed) x scale-like (dense positive 16.16)
@@ -51,9 +50,9 @@ src = tmp / "m.fj"
 src.write_text("\n".join(lines) + "\n", encoding="utf-8")
 out = tmp / "m.fjm"
 fj.assemble([src.resolve()], out,
-            memory_width=W, print_time=False)
-io = FixedIO(bytes([0xD0]))
-fj.run(out, io_device=io, print_time=False, print_termination=False)
+            memory_width=W, show_progress=False)
+io = fj.FixedIO(bytes([0xD0]))
+fj.run(out, io_device=io, show_progress=False, print_termination=False)
 vals = [v for v in io.get_output(allow_incomplete_output=True).decode().split("\n") if v]
 
 bad = 0

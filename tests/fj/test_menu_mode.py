@@ -13,10 +13,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.KeyboardIO import (KeyboardIO, KeyEvent,
-                                                        ScriptedKeyEventSource)
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
-from flipjump.interpreter.io_devices.pygame_window import PcIO
 
 from doomfj.config import Config
 from doomfj import screenwire as SW
@@ -37,7 +33,7 @@ def _program(mode_init):
                         "    ")
     return "\n".join([
         "stl.startup_and_init_all",
-        "screen.init_screen W, H, 8",
+        "stl.screen.init_screen W, H, 8",
         # M7 P1.5: the poll records the menu's events (the state machine that acts on them is
         # tests/fj/test_skill_menu.py's); here only the BRANCH on `mode` is under test
         "rep(4, i) kb.poll kbstat, kbcode, kb_f, kb_b, kb_l, kb_r, kb_u, kb_sl, kb_sr, kb_fi, kb_w1, kb_w2, kb_w3, kb_w4, kb_w5, kb_now, ev_enter, ev_esc, ev_up, ev_dn, "
@@ -46,10 +42,10 @@ def _program(mode_init):
         menu_fj(VW, VH, LINES, 2, COLOURS, label="menu_frame", end_marker=False),
         "    ;frame_end",
         "do_world:",
-        "    screen.draw_collines",
+        "    stl.screen.draw_collines_header",
         *world,
         "frame_end:",
-        "screen.end_frame W, 0",
+        "stl.screen.end_frame W, 0",
         "stl.loop",
         "bad: stl.output_char 0x21",
         "     stl.loop",
@@ -71,10 +67,10 @@ def _run(tmp, mode_init):
     out = tmp / ("mode%d.fjm" % mode_init)
     consts = CFG.emit_fj_consts(tmp / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()],
-                out, memory_width=W, print_time=False)
-    screen = InMemoryScreen()
-    io = PcIO(screen, KeyboardIO(ScriptedKeyEventSource([KeyEvent(0, True, 0x77)])))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+                out, memory_width=W, show_progress=False)
+    screen = fj.InMemoryScreen()
+    io = fj.PcIO(screen, fj.KeyboardIO(fj.ScriptedKeyEventSource([fj.KeyEvent(0, True, 0x77)])))
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return screen
 
 
@@ -103,9 +99,9 @@ def test_the_two_producers_really_differ(tmp):
 
 def test_the_tail_shape_the_reset_asserts_on_is_intact():
     """`selfreset.emit_reset_part` refuses unless the line before the bare `stl.loop` is
-    `screen.end_frame W, 0`. The menu branch must not disturb that -- so the shared frame-end label
+    `stl.screen.end_frame W, 0`. The menu branch must not disturb that -- so the shared frame-end label
     goes BEFORE the tail, not after it."""
     lines = [l.strip() for l in _program(1).split("\n")]
     loop_at = lines.index("stl.loop")
-    assert lines[loop_at - 1] == "screen.end_frame W, 0"
+    assert lines[loop_at - 1] == "stl.screen.end_frame W, 0"
     assert lines[loop_at - 2] == "frame_end:"

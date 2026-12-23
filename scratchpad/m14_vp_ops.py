@@ -85,7 +85,7 @@ for vx, vy, va in VPS:
     for name, (r, m14) in runners.items():
         feed = (encode_feed_mapunits(vx, vy, va, 0) + THINGS if m14
                 else encode_feed_mapunits(vx, vy, va))
-        scr = StreamScreen(stdin=feed, n_things=len(DRAW) if m14 else 0)
+        scr = StreamScreen(stdin=feed)
         got.append(r.run(scr))
         px.append(bytes(scr.pixel_indices))
     if args.oracle:

@@ -101,10 +101,9 @@ def main():
     p.write_text(prog, encoding="utf-8")
     out = tmp / "pj2.fjm"
     fj.assemble([p.resolve()],
-                out, memory_width=W, warning_as_errors=True, print_time=False)
-    from flipjump.interpreter.io_devices.FixedIO import FixedIO
-    io = FixedIO(b"")
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+                out, memory_width=W, warning_as_errors=True, show_progress=False)
+    io = fj.FixedIO(b"")
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     lines = [ln for ln in io.get_output().decode("ascii", "replace").split("\n") if ln.strip()]
     if len(lines) != len(CASES):
         print(f"!! expected {len(CASES)} lines, got {len(lines)} -- PROBE BROKEN")

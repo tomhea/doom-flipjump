@@ -22,7 +22,6 @@ import struct
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import gamedata as gd
 from doomfj import hud, hudcode
@@ -157,11 +156,11 @@ def _run(tmp_path, name, mut=None, saw=True, tics=None, world_fn=None, script=No
     src.write_text(text, encoding="utf-8")
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4 | int(k["w5"]) << 5]) for k in script) + bytes([0])
-    io = FixedIO(feed)
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [_parse_row(line)                          # P10: a garbled row (a broken program) parses to None
            for line in io.get_output(allow_incomplete_output=True).decode("latin-1").split("\n")[:len(script)]]
     want = [_want(r, states, frames) for r in _model_rows(script, saw, world_fn)]
@@ -508,11 +507,11 @@ def _hurt_run(tmp_path, name, kind, mut=None):
     src.write_text(text, encoding="utf-8")
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
-    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, print_time=False)
+    fj.assemble([consts.resolve(), src.resolve()], out, memory_width=W, show_progress=False)
     feed = b"".join(bytes([1, int(k["fire"]) | int(k["w1"]) << 1 | int(k["w2"]) << 2 | int(k["w3"]) << 3
                            | int(k["w4"]) << 4 | int(k["w5"]) << 5, p, d]) for k, p, d in script) + bytes([0])
-    io = FixedIO(feed)
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    io = fj.FixedIO(feed)
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     got = [[int(v, 16) for v in line.split(",")[:len(HURT_CELLS)]]
            for line in io.get_output(allow_incomplete_output=True).decode().split("\n")[:HURT_TICS]]
     want = [_want(r, states, frames) + [r["p_health"] & 0xFFF, r["p_damagecount"], r["p_dead"]] for r in rows]

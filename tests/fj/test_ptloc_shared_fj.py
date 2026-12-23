@@ -18,7 +18,6 @@ from pathlib import Path
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj.collision import generate_point_location_fj, point_location_decls
 from doomfj.config import Config
@@ -70,9 +69,9 @@ def _run(tmp, name, text, pts):
     src = tmp / f"{name}.fj"
     src.write_text(text, encoding="utf-8")
     out = tmp / f"{name}.fjm"
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
-    io = FixedIO(b"".join(bytes([0xD0]) + struct.pack("<hh", x, y) for x, y in pts) + b"\x00")
-    stats = fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
+    io = fj.FixedIO(b"".join(bytes([0xD0]) + struct.pack("<hh", x, y) for x, y in pts) + b"\x00")
+    stats = fj.run(out, io_device=io, show_progress=False, print_termination=False)
     lines = io.get_output(allow_incomplete_output=True).decode().split("\n")
     return [int(v, 16) for v in lines[:len(pts)]], stats.op_counter
 
@@ -131,7 +130,7 @@ def test_inline_walk_text_unchanged_by_default():
     wad = WadFile.from_path(WADS["E1M1"])
     cmap = bake_bsp(wad, "E1M1")
     text = generate_point_location_fj(cmap)
-    assert "ptloc_sd" not in text and "hex.mul_low 10, ptlocp, ptlocdy, ptlock" in text
+    assert "ptloc_sd" not in text and "hex.mul_unrolled 10, ptlocp, ptlocdy, ptlock" in text
     assert point_location_decls() == point_location_decls(shared=False)
     assert not any("ptlockx" in d for d in point_location_decls())
     from doomfj.config import map_cfg

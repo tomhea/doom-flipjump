@@ -49,8 +49,8 @@ def _script():
 MUTANTS = {
     "dcshr3": None,                                                        # the table, below
     "everyframe": ("hex.cmp 1, pal_new, pal_cur, pl_chg, pl_out, pl_chg\n", ""),
-    "menukeeps": ("hex.zero 1, pal_cur\nscreen.select_palette 0\n", ""),
-    "wronglump": ("pl_k3:\nscreen.select_palette 3\n", "pl_k3:\nscreen.select_palette 4\n"),
+    "menukeeps": ("hex.zero 1, pal_cur\nstl.screen.select_palette 0\n", ""),
+    "wronglump": ("pl_k3:\nstl.screen.select_palette 3\n", "pl_k3:\nstl.screen.select_palette 4\n"),
 }
 
 
@@ -68,7 +68,7 @@ def _program(mut=None):
              "hex.input 1, p_dc", "hex.input 1, pmenu",
              "hex.if0 2, pmenu, fw", "stl.fcall menu_pal, pal_ret", ";fr",
              "fw:", "stl.fcall world_pal, pal_ret",
-             "fr:", "screen.draw_collines", "screen.end_frame W, 0", ";loop",
+             "fr:", "stl.screen.draw_collines_header", "stl.screen.end_frame W, 0", ";loop",
              "done:", "stl.loop",
              "rmagic: hex.vec 2", "pmenu: hex.vec 2", "pal_ret: hex.vec w/4",
              "p_dc: hex.vec 2", "pal_cur: hex.vec 1, 0", "pal_new: hex.vec 1",
@@ -84,10 +84,10 @@ def _run(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     script = _script()
     dev = _Dev(b"".join(bytes([1, dc, menu]) for dc, menu in script) + bytes([0]))
-    fj.run(out, io_device=dev, print_time=False, print_termination=False)
+    fj.run(out, io_device=dev, show_progress=False, print_termination=False)
     want, cur = [], 0
     for f, (dc, menu) in enumerate(script):
         k = 0 if menu else H.red_palette(dc)
@@ -174,7 +174,7 @@ def _loot_run(tmp_path, name, mut=None):
              "hex.input 1, p_dc", "hex.input 2, p_str", "hex.input 1, p_bc", "hex.input 1, pmenu",
              "hex.if0 2, pmenu, fw", "stl.fcall menu_pal, pal_ret", ";fr",
              "fw:", "stl.fcall world_pal, pal_ret",
-             "fr:", "screen.draw_collines", "screen.end_frame W, 0", ";loop",
+             "fr:", "stl.screen.draw_collines_header", "stl.screen.end_frame W, 0", ";loop",
              "done:", "stl.loop",
              "rmagic: hex.vec 2", "pmenu: hex.vec 2", "pal_ret: hex.vec w/4",
              "p_dc: hex.vec 2", "p_str: hex.vec 4", "p_bc: hex.vec 2", "pal_cur: hex.vec 1, 0", "pal_new: hex.vec 1",
@@ -187,10 +187,10 @@ def _loot_run(tmp_path, name, mut=None):
     out = tmp_path / (name + ".fjm")
     consts = GAME_CFG.emit_fj_consts(tmp_path / "fj_consts.fj")
     fj.assemble([consts.resolve(), *[p.resolve() for p in SRC], src.resolve()], out, memory_width=W,
-                print_time=False)
+                show_progress=False)
     script = _loot_script()
     dev = _Dev(b"".join(bytes([1, dc, st & 0xFF, st >> 8, bc, menu]) for dc, st, bc, menu in script) + bytes([0]))
-    fj.run(out, io_device=dev, print_time=False, print_termination=False)
+    fj.run(out, io_device=dev, show_progress=False, print_termination=False)
     want, cur = [], 0
     for f, (dc, st, bc, menu) in enumerate(script):
         k = 0 if menu else palette_index(SimpleNamespace(p_damagecount=dc, p_strength=st, p_bonuscount=bc))

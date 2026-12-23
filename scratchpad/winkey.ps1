@@ -3,7 +3,7 @@
 # enough. Windows' foreground lock also blocks a bare SetForegroundWindow from a background
 # process -- the AttachThreadInput dance is what makes it stick. Then keybd_event synthesises
 # input at the driver level, which SDL sees exactly like a human keypress.
-param([string]$Title = "FlipJump", [int]$Vk = 13, [int]$HoldMs = 120)
+param([string]$Title = "FlipJump DOOM", [int]$Vk = 13, [int]$HoldMs = 120)
 
 Add-Type @"
 using System;

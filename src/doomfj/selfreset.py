@@ -145,7 +145,7 @@ def capture_labels(paths, out_fjm, lzma_preset=FJM_LZMA_PRESET, flat_memory=Fals
     build.standalone_run_header.
 
     `defines` (M8 F1.5): the assembler's defines (config.Config.fj_defines: a wide-list map's PTR_WIDE_BITS); None --
-    every 8-bit map -- makes the call it always made. `table_pool`: flipjump's BlockPool for a blocked build
+    every 8-bit map -- makes the call it always made. `table_pool`: flipjump's TablePool for a blocked build
     (build.Assembly), or None; a pool lays out ONE assembly, so pass a fresh one each call.
     """
     return fj.assemble([Path(p).resolve() for p in paths], Path(out_fjm), memory_width=W, show_progress=False,
@@ -169,7 +169,7 @@ def declared_names(files, wanted) -> set:
 
 
 def pin_all_but_cells(declared, view_w, nss, pid_bytes: int = 1, ss_ratio: int = 2, pointer_cells: bool = True):
-    """flipjump BlockPool's `pin_all_but` for a program that declares the labels `declared`: the cells it reads or
+    """flipjump TablePool's `pin_all_but` for a program that declares the labels `declared`: the cells it reads or
     writes RAW, which the blocking pass must never pin (a pinned word holds base + value).
 
       * the BYTE arrays (BYTE_ARRAY_NAMES), over their REACHABLE cells only -- `(name, n)`, n cells of one op each:

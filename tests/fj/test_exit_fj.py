@@ -10,7 +10,6 @@ import struct
 
 import flipjump as fj
 import pytest
-from flipjump.interpreter.io_devices.FixedIO import FixedIO
 
 from doomfj import doors as D
 from doomfj.harness import W
@@ -49,9 +48,9 @@ def _run(tmp, name, text, feed) -> list:
     src = tmp / (name + ".fj")
     src.write_text(text, encoding="utf-8")
     out = tmp / (name + ".fjm")
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=False)
-    io = FixedIO(feed + bytes([0]))
-    fj.run(out, io_device=io, print_time=False, print_termination=False)
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=False)
+    io = fj.FixedIO(feed + bytes([0]))
+    fj.run(out, io_device=io, show_progress=False, print_termination=False)
     return [int(t, 16) for t in io.get_output(allow_incomplete_output=True).decode().split()]
 
 

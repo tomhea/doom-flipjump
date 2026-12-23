@@ -77,7 +77,7 @@ def main():
                 else rng.randrange(1 << 32)
             x16, y16 = (vx << 16) + args.frac, (vy << 16) + args.frac
             scr = StreamScreen(stdin=encode_feed(x16, y16, va, 0))
-            term = fj.run(CACHE, io_device=scr, print_time=False, print_termination=False,
+            term = fj.run(CACHE, io_device=scr, show_progress=False, print_termination=False,
                           flat_max_words=1 << 26)
             want = rm.render_wall_frame(SimState(x16, y16, va, "E1M1"), scene, **RENDER_KW)
             got = bytes(scr.pixel_indices)

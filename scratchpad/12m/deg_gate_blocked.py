@@ -32,7 +32,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "src"))
 
 import deg_gate_driver as driver                                        # noqa: E402
-from flipjump.assembler.inner_classes.table_pool import BlockPool                     # noqa: E402
+from flipjump import TablePool                                                        # noqa: E402
 from doomfj.config import Config                                        # noqa: E402
 from doomfj.harness import W                                            # noqa: E402
 from doomfj import pool_report   # noqa: E402
@@ -66,7 +66,7 @@ def make_pool_factory(a):
         else:
             print("  pin_all_but: no self-reset in this program (no %s), so no cell to name -- "
                   "the gate's four byte-exact viewpoints are the check" % ", ".join(BYTE_ARRAY_NAMES), flush=True)
-        pool = BlockPool(W, a.pool_base, pool_end=None if a.span_bits is None else a.pool_base + a.span_bits,
+        pool = TablePool(W, a.pool_base, pool_end=None if a.span_bits is None else a.pool_base + a.span_bits,
                          pin_all_but=cells)          # one pass: sized from its own expansion
         pools.append(pool)
         cell_lists.append(cells)

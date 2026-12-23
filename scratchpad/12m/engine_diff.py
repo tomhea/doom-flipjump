@@ -77,7 +77,7 @@ def build_cases():
 
 def run_case(fjcore, case):
     name, w, limit, segs, words, start_ip, input_bits, fp_addrs = case
-    from flipjump.utils.exceptions import IOReadOnEOF
+    from flipjump import IOReadOnEOF
     m = fjcore.Memory(w, flat_max_words=limit)
     for s, n in segs:
         m.add_segment(s, n)

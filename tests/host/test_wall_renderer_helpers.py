@@ -38,7 +38,7 @@ from pathlib import Path
 
 import flipjump
 import pytest
-from flipjump.interpreter.io_devices.ScreenIO import InMemoryScreen
+from flipjump import InMemoryScreen
 
 from doomfj import wall_renderer as WR
 from doomfj import wireformat as WF
@@ -60,7 +60,7 @@ from doomfj.wall_renderer import (DEFAULT_MENU, DEFAULT_MENU_SELECTED, MAX_BANDS
 
 FIX = Path("tests/fixtures")
 ASSETS = FIX / "freedoom_assets.wad"
-SCREEN_FJ = Path(flipjump.__file__).parent / "stl" / "screen.fj"     # the stl's screen commands
+SCREEN_FJ = next(p for p in flipjump.get_stl_paths() if p.name == "screen.fj")     # the stl's screen commands
 
 
 # -- window chrome: the baked DOOM wordmark ---------------------------------------------------
@@ -104,7 +104,7 @@ def test_the_icon_needs_no_wad_at_all():
     sprites at all. A generated icon cannot be missing."""
     macro, calls = window_chrome_fj()
     assert macro and calls
-    assert calls[0].startswith("screen.set_window_title")
+    assert calls[0].startswith("stl.screen.set_window_title")
     assert "doom_window_icon" in calls
 
 
@@ -144,11 +144,11 @@ def test_the_macro_the_prelude_calls_is_the_macro_the_block_defines():
 
 
 def test_the_title_packing_is_what_the_screen_macro_unpacks():
-    """Round-trip through the REAL device. `screen.set_window_title` emits `stl.output text`, which is
+    """Round-trip through the REAL device. `stl.screen.set_window_title` emits `stl.output text`, which is
     `rep(((#text)+7)>>3, i) stl.output_char (text >> (8*i)) & 0xff`, so the packed integer is
     least-significant BYTE first and its byte length must be the utf-8 byte count."""
     _macro, calls = window_chrome_fj()
-    call = next(c for c in calls if c.startswith("screen.set_window_title"))
+    call = next(c for c in calls if c.startswith("stl.screen.set_window_title"))
     big = int(call.split(None, 1)[1], 16)
     n = (big.bit_length() + 7) // 8
     assert n == len(WINDOW_TITLE.encode("utf-8"))
@@ -461,22 +461,65 @@ def test_the_move_is_applied_exactly_once_per_tic():
 
 def test_the_standalone_prologue_echoes_nothing():
     """THE defining difference between the two prologues, and nothing asserted it. An echo in the
-    shipped binary injects the state record into the frame stream, which the present device reads
-    as picture commands and paints as garbage.
+    shipped binary is a screen message every frame, and the game's window prints a message's bytes
+    on the player's terminal.
 
     The hosted side is checked by OPERAND, not by count: the host relays these three words straight
     into the next frame's `hex.input 4, viewx/viewy/viewangle`, in that order, so echoing one
     register twice is a silent position/angle freeze the host cannot see. (MEASURED: with the
     assertion written as `sum(...) == 3`, echoing `viewx` where `viewangle` belongs passed.)"""
+    from doomfj import screenwire as SW
     standalone = _standalone_input_lines(collide=True)
     assert not any("stl.output_char" in ln for ln in standalone)
     assert not any("stream.emit_bytes4" in ln for ln in standalone)
+    assert not any("message_header" in ln for ln in standalone)
     hosted = _state_wire_lines(sim=True, collide=True)
-    assert any(ln.strip() == "stl.output_char %d" % WF.STATE_CMD for ln in hosted)
+    echo = hosted.index(SW.fj_message_header(1 + WF.STATE_BYTES))
+    assert hosted[echo + 1:] == ["stl.output_char %d" % WF.STATE_TAG, "stream.emit_bytes4 viewx",
+                                 "stream.emit_bytes4 viewy", "stream.emit_bytes4 viewangle"], (
+        "the state message is its header, the tag byte and the three words, and it ends the prologue")
     assert [ln.split()[-1] for ln in hosted if "stream.emit_bytes4" in ln] == [
         "viewx", "viewy", "viewangle"], (
         "the host is relayed something other than x, y and angle, in that order: %r"
         % [ln for ln in hosted if "stream.emit_bytes4" in ln])
+
+
+def test_only_the_hosted_tiers_send_messages():
+    """THE GAME SENDS NO MESSAGE: its window prints a message's bytes on the player's terminal, and the two the
+    program has are the host channel's, every frame. Emitting a tier takes minutes, so this reads the emitter's
+    source instead: each of the two echoes is called once, in the else arm of an `... if standalone else ...`
+    (the game is the standalone tier), and nothing else in the program's generators or its fj names the
+    message macro."""
+    assert TIERS["game"]["standalone"] and not any(flags.get("standalone") for tier, flags in TIERS.items()
+                                                  if tier.startswith("hosted"))
+    tree = ast.parse(inspect.getsource(WR))
+    parent = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+
+    def ancestors(node):
+        while node in parent:
+            yield node, parent[node]
+            node = parent[node]
+
+    def only_when_hosted(call) -> bool:
+        return any(isinstance(above, ast.IfExp) and isinstance(above.test, ast.Name)
+                   and above.test.id == "standalone" and node is above.orelse for node, above in ancestors(call))
+
+    def function_of(call) -> str:
+        return next(above.name for _node, above in ancestors(call) if isinstance(above, ast.FunctionDef))
+
+    calls = {name: [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                    and name == getattr(node.func, "id", getattr(node.func, "attr", None))]
+             for name in ("_state_wire_lines", "_bindings_echo_lines", "fj_message_header")}
+    assert [len(found) for found in calls.values()] == [1, 1, 2], {name: len(found) for name, found in calls.items()}
+    assert only_when_hosted(calls["_state_wire_lines"][0]), "the standalone tier echoes the state"
+    assert only_when_hosted(calls["_bindings_echo_lines"][0]), "the standalone tier echoes the bindings"
+    assert sorted(function_of(call) for call in calls["fj_message_header"]) == [
+        "_bindings_echo_lines", "_state_wire_lines"]
+    src = Path(WR.__file__).resolve().parents[1]
+    sources = [*(src / "doomfj").glob("*.py"), *(src / "fj").glob("*.fj")]
+    assert len(sources) > 60
+    assert sorted(path.name for path in sources if "message_header" in path.read_text(encoding="utf-8")) == [
+        "screenwire.py", "wall_renderer.py"]
 
 
 def test_pkeys_is_rebuilt_with_wireformats_own_bit_values():
@@ -571,7 +614,7 @@ def test_the_frame_order_is_doors_then_sim_then_derive_then_echo():
         ("doors", "door_tic_marker"),
         ("sim", "hex.zero 8, pmove"),
         ("derive", "hex.zero 10, vx"),
-        ("echo", "stl.output_char %d" % WF.STATE_CMD))}
+        ("echo", "stl.output_char %d" % WF.STATE_TAG))}
     assert where["doors"] < where["sim"] < where["derive"] < where["echo"], where
 
 
@@ -587,7 +630,7 @@ def _restart():
 
 def test_the_menu_omits_exactly_the_frame_end_byte():
     """The trap the docstring names: both producers fall into the SAME tail, whose last line is
-    `screen.end_frame W, 0` (END_CMD, present). A second END_CMD leaves a stray opcode, and jumping past the tail breaks
+    `stl.screen.end_frame W, 0` (END_CMD, present). A second END_CMD leaves a stray opcode, and jumping past the tail breaks
     `selfreset.emit_reset_part`'s assert -- a broken menu that costs a full game build to discover. `doomfj.menu`
     itself is well tested; this wrapper was not tested at all."""
     cfg = Config()

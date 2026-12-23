@@ -117,6 +117,6 @@ def test_compiled_graphics_assemble_flat(tmp_path):
     p = tmp_path / "gfx.fj"
     p.write_text(prog, encoding="utf-8")
     out = tmp_path / "gfx.fjm"
-    fj.assemble([p.resolve()], out, memory_width=W, print_time=False)
-    term = fj.run(out, print_time=False, print_termination=False)
+    fj.assemble([p.resolve()], out, memory_width=W, show_progress=False)
+    term = fj.run(out, show_progress=False, print_termination=False)
     assert str(term.storage_mode) == "flat"

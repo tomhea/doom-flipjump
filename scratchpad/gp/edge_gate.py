@@ -189,12 +189,12 @@ consts = cfg.emit_fj_consts(tmp / "fj_consts.fj")
 prog = write_program_files(parts, tmp, "e1m1")
 out = tmp / "edge.fjm"
 fj.assemble([consts.resolve(), *[s.resolve() for s in SRC], *[p.resolve() for p in prog]],
-            out, memory_width=W, print_time=False)
+            out, memory_width=W, show_progress=False)
 print("assembled", flush=True)
 for vx, vy, va, kinds in VPS:
     want = bytes(oracle(rm, vx, vy, va))
     scr = StreamScreen(stdin=encode_feed_mapunits(vx, vy, va))
-    term = fj.run(out, io_device=scr, print_time=False, print_termination=False,
+    term = fj.run(out, io_device=scr, show_progress=False, print_termination=False,
                   flat_max_words=RENDER_FLAT_MAX_WORDS)
     got = bytes(scr.pixel_indices)
     same = got == want

@@ -30,7 +30,6 @@ sys.path.insert(0, str(ROOT))
 
 import flipjump as fj                                                     # noqa: E402
 from doomfj.harness import W                                              # noqa: E402
-from flipjump.utils.functions import load_debugging_labels                # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--n", type=int, default=60000)
@@ -82,14 +81,14 @@ def run(n, extra_pad=False, debug_path=None):
     th = threading.Thread(target=peak_rss_sampler, args=(stop, peak), daemon=True)
     th.start()
     t0 = time.perf_counter()
-    fj.assemble([src.resolve()], out, memory_width=W, print_time=args.phases,
+    fj.assemble([src.resolve()], out, memory_width=W, show_progress=args.phases,
                 debugging_file_path=(tmp / debug_path) if debug_path else None)
     dt = time.perf_counter() - t0
     stop.set()
     th.join(timeout=1)
     h = hashlib.sha256(out.read_bytes()).hexdigest()[:16]
     if debug_path:
-        return h, load_debugging_labels(tmp / debug_path)
+        return h, fj.load_debugging_labels(tmp / debug_path)
     return dt, peak[0], h, out.stat().st_size, src.stat().st_size
 
 

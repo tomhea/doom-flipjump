@@ -133,8 +133,8 @@ The API is `flipjump/interpreter/io_devices/README.md`.
   - hi nibble 8 is Ctrl: 0x80 / 0x84 fire;
   - the arrows are 0xD7..0xDA;
   - the `KC_*` constants live in `keyboard.py`.
-- The hosted channel moved to extension opcodes: STATE 0x80 and THING 0x81, demuxed by `StreamScreen` through
-  `_extension_command`.
+- The hosted channel is the screen's message command (`0x08`): each block is one message, a tag byte (STATE 0x80,
+  THING 0x81) and then the block, which `StreamScreen` decodes out of the screen's `messages`.
 - Removed with no replacement: `build_unroll_frame`, `m11c_evidence.py` and its tests, and the
   collines/unroll/render-macro/plane-span tests.
 

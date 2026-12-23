@@ -595,40 +595,29 @@ class RunResult:
                                 # (EXIT on the main menu), EOF = the scripted frames ran out
 
 
-def _lean_fjm(path):
-    """(width, [(segment_start, segment_length, array('I') of the data words)]) -- flipjump's
-    fjm_reader._init_memory, vectorised: jump words of a RelativeJump/Compressed image are stored
-    relative to their own bit address and are rebuilt here the same way. The file is read by
-    flipjump's own lean loader (fjm_reader.read_fjm_raw: header, segments, decompressed data), so
-    version 4 -- flipjump 1.6.0's default, its segment table compressed too -- reads as 3 did (A11)."""
-    import numpy as np
+def _lean_core(path, flat_max_words):
+    """the .fjm as an engine memory (flipjump.native.Memory), loaded as flipjump's own run loads it: the file's
+    decompressed bytes go to the engine a segment at a time (set_words_bytes, which also rebuilds the jump words a
+    version 2-4 image stores relative to their own address), so no Python object is made per word."""
+    import flipjump as fj
     from flipjump.fjm.fjm_reader import read_fjm_raw
-    header, data = read_fjm_raw(Path(path))
-    width, segs, relative = header.memory_width, header.segments, header.version.relative_jumps
-    if width != 32:
-        raise ValueError("the lean loader is written for w=32; use loader='fjmrunner'")
-    words = np.frombuffer(data, dtype="<u4")
-    assert array("I").itemsize == 4
-    out = []
-    for seg_start, seg_len, data_start, data_len in segs:
-        chunk = words[data_start:data_start + data_len].astype(np.uint64)
-        if relative:
-            pos = np.arange(1, data_len, 2, dtype=np.uint64) + np.uint64(seg_start)
-            chunk[1::2] = (chunk[1::2] + pos * np.uint64(width)) & np.uint64((1 << width) - 1)
-        a = array("I")
-        a.frombytes(chunk.astype("<u4").tobytes())
-        out.append((seg_start, seg_len, a))
-    return width, out
+    from doomfj.fastrun import _fjcore
+    header, data = read_fjm_raw(Path(path), header=fj.read_fjm_header(Path(path)))
+    core = _fjcore.Memory(header.memory_width, flat_max_words=flat_max_words)
+    for seg_start, seg_len, _data_start, _data_len in header.segments:
+        core.add_segment(seg_start, seg_len)
+    for seg_start, _seg_len, data_start, data_len in header.segments:
+        core.set_words_bytes(seg_start, data, data_start, data_len, header.version.relative_jumps)
+    return core
 
 
 class GameBinary:
     """A game .fjm loaded ONCE and run many times from its pristine image (the engine's
     freeze()/reset() snapshot, one memcpy per run -- the FjmRunner idiom).
 
-    loader="lean" (default) decodes the .fjm with numpy straight into the engine: ~0.4 GB of
-    Python-side memory instead of FjmRunner's dict of every word (several GB for this 43M-word
-    image). It mirrors flipjump's fjm_reader (header, segments, LZMA, relative jump words) and is
-    checked by selftest control C5, which replays gamespeed runs and requires the op totals the
+    loader="lean" (default) hands the .fjm's bytes straight to the engine (_lean_core), instead of
+    FjmRunner's dict of every word (several GB for this 43M-word image). It is checked by
+    tests/host/test_gp_probe_cells.py against flipjump's own reader, and by selftest control C5, which replays gamespeed runs and requires the op totals the
     ship-gate evidence recorded for these bytes, to the op. loader="fjmrunner" is the stock path."""
 
     def __init__(self, fjm=DEFAULT_FJM, flat_max_words: int | None = None, loader: str = "lean"):
@@ -643,13 +632,8 @@ class GameBinary:
         self.flat_max_words = flat_max_words or RENDER_FLAT_MAX_WORDS
         self.loader = loader
         if loader == "lean":
-            self.width, segments = _lean_fjm(self.fjm)
-            core = _fjcore.Memory(self.width, flat_max_words=self.flat_max_words)
-            for seg_start, seg_len, words in segments:
-                core.add_segment(seg_start, seg_len)
-            for seg_start, seg_len, words in segments:
-                core.set_words(seg_start, words)
-            del segments
+            core = _lean_core(self.fjm, self.flat_max_words)
+            self.width = core.memory_width
         else:
             from doomfj.fastrun import FjmRunner
             r = FjmRunner(self.fjm, flat_max_words=self.flat_max_words)

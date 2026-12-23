@@ -274,18 +274,22 @@ def test_the_harness_reads_and_writes_the_engine_memory_through_its_view():
 
 
 def test_the_lean_loader_reads_the_words_flipjump_reads(tmp_path):
-    """GameBinary's default loader decodes the .fjm itself (the game's words as a dict are several GB), so it is
-    held to flipjump's own reader here, on a small program at every .fjm version -- the relative-jump ones too"""
-    pytest.importorskip("numpy")    # the lean loader decodes with numpy, which the dev extra does not install
+    """GameBinary's default loader hands the .fjm's bytes to the engine itself (the game's words as a dict are
+    several GB), so the engine's memory is held to flipjump's own reader here, on a small program with a detached,
+    zero-padded segment, at every .fjm version -- the relative-jump ones too"""
+    pytest.importorskip("flipjump.native")
     import flipjump as fj
     source = tmp_path / "p.fj"
     source.write_text("stl.startup\nstl.output 'A'\nhex.xor 4, a, b\nstl.loop\n"
-                      "a: hex.vec 4, 0x1234\nb: hex.vec 4, 0xf0\n")
+                      "a: hex.vec 4, 0x1234\nb: hex.vec 4, 0xf0\n"
+                      "segment 0x40000\nc: hex.vec 2, 0xab\n;c\nreserve 64*dw\n")
     for version in fj.FJMVersion:
         fjm = tmp_path / ("%s.fjm" % version.name)
         fj.assemble([source], fjm, memory_width=32, fjm_version=version, show_progress=False)
-        width, segments = P._lean_fjm(fjm)
-        lean = {start + i: word for start, _length, words in segments for i, word in enumerate(words)}
+        core = P._lean_core(fjm, 1 << 16)
         want = fj.read_fjm_memory(fjm)
-        assert width == 32 and lean and all(word == want[address] for address, word in lean.items()), version
-        assert all(address in lean for address, word in want.items() if word), version
+        segments = fj.read_fjm_header(fjm).segments
+        assert len(segments) >= 2 and any(word for word in want.values()), version
+        for seg_start, seg_len, _data_start, _data_len in segments:
+            got = [core.get_word(address) for address in range(seg_start, seg_start + seg_len)]
+            assert got == [want.get(address, 0) for address in range(seg_start, seg_start + seg_len)], version

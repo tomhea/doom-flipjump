@@ -276,6 +276,7 @@ def test_the_harness_reads_and_writes_the_engine_memory_through_its_view():
 def test_the_lean_loader_reads_the_words_flipjump_reads(tmp_path):
     """GameBinary's default loader decodes the .fjm itself (the game's words as a dict are several GB), so it is
     held to flipjump's own reader here, on a small program at every .fjm version -- the relative-jump ones too"""
+    pytest.importorskip("numpy")    # the lean loader decodes with numpy, which the dev extra does not install
     import flipjump as fj
     source = tmp_path / "p.fj"
     source.write_text("stl.startup\nstl.output 'A'\nhex.xor 4, a, b\nstl.loop\n"

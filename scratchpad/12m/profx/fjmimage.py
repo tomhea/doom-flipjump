@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 from flipjump import FJMVersion, FlipJumpException
-from flipjump.fjm.fjm_reader import read_fjm_raw
+from flipjump import read_fjm_raw
 
 
 class FjmImage:

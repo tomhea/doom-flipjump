@@ -600,9 +600,8 @@ def _lean_core(path, flat_max_words):
     decompressed bytes go to the engine a segment at a time (set_words_bytes, which also rebuilds the jump words a
     version 2-4 image stores relative to their own address), so no Python object is made per word."""
     import flipjump as fj
-    from flipjump.fjm.fjm_reader import read_fjm_raw
     from doomfj.fastrun import _fjcore
-    header, data = read_fjm_raw(Path(path), header=fj.read_fjm_header(Path(path)))
+    header, data = fj.read_fjm_raw(Path(path))
     core = _fjcore.Memory(header.memory_width, flat_max_words=flat_max_words)
     for seg_start, seg_len, _data_start, _data_len in header.segments:
         core.add_segment(seg_start, seg_len)

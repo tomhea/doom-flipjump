@@ -61,7 +61,7 @@ from flipjump.fjm.fjm_consts import (LZMA_DECOMPRESSION_FILTERS,
                                      LZMA_FORMAT, HEADER_BASE_FORMAT, HEADER_BASE_SIZE,
                                      HEADER_EXTENSION_SIZE, SEGMENT_FIELDS, pack_segments, segment_field_size,
                                      unpack_segments)
-from flipjump.fjm.fjm_reader import read_fjm_raw
+from flipjump import read_fjm_raw
 
 
 def ceiling_words(memory_width):
